@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>北醫午餐命運大轉盤</title>
+  <style>
+    :root {
+      --bg-cream: #FAF6F0;
+      --bg-card: #FFFFFF;
+      --text-main: #4A443F;
+      --text-muted: #847B73;
+      --border-soft: #E6DDD3;
+      --morandi-green: #8FA89B;
+      --morandi-green-dark: #6D8779;
+      --warm-apricot: #E2A986;
+      --warm-apricot-dark: #C98B66;
+      --morandi-blue: #9EB2C0;
+      --morandi-pink: #D9B3B0;
+      --morandi-purple: #B9AEC4;
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-pill: 999px;
+      --shadow-card: 0 12px 32px rgba(74, 68, 63, 0.08);
+      --shadow-btn: 0 6px 16px rgba(143, 168, 155, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+      background-color: var(--bg-cream);
+      background-image:
+        radial-gradient(#EAE0D5 1px, transparent 1px),
+        radial-gradient(#EAE0D5 1px, transparent 1px);
+      background-size: 28px 28px;
+      background-position: 0 0, 14px 14px;
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* 頁首 */
+    header {
+      text-align: center;
+      padding: 8px 12px 4px;
+    }
+
+    .badge {
+      display: inline-block;
+      background-color: #EFE9E0;
+      color: var(--morandi-green-dark);
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 5px 14px;
+      border-radius: var(--radius-pill);
+      margin-bottom: 10px;
+      letter-spacing: 0.04em;
+    }
+
+    header h1 {
+      font-size: clamp(1.7rem, 4vw, 2.3rem);
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 0.96rem;
+    }
+
+    /* 共用卡片與按鈕 */
+    .card {
+      background-color: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid rgba(230, 221, 211, 0.7);
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--morandi-green) 0%, var(--morandi-green-dark) 100%);
+      color: #FFFFFF;
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 12px 26px;
+      border-radius: var(--radius-pill);
+      box-shadow: var(--shadow-btn);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.05);
+      transform: translateY(-2px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-secondary {
+      background-color: #EFE9E0;
+      color: var(--text-main);
+      font-size: 0.92rem;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: var(--radius-pill);
+    }
+
+    .btn-secondary:hover {
+      background-color: #E5DDD1;
+    }
+
+    /* 步驟進度條 */
+    .stepper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin: 4px 0 8px;
+      flex-wrap: wrap;
+    }
+
+    .step-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 18px;
+      border-radius: var(--radius-pill);
+      background-color: #EFE9E0;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.25s ease;
+    }
+
+    .step-item.active {
+      background-color: var(--morandi-green);
+      color: #FFFFFF;
+      box-shadow: var(--shadow-btn);
+    }
+
+    .step-item.done {
+      background-color: #DCE5DF;
+      color: var(--morandi-green-dark);
+      cursor: pointer;
+    }
+
+    .step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background-color: rgba(255, 255, 255, 0.35);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .step-divider {
+      width: 28px;
+      height: 2px;
+      background-color: var(--border-soft);
+      border-radius: 2px;
+    }
+
+    .step-view {
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+      animation: fadeSlideIn 0.35s ease;
+    }
+
+    .step-view.active {
+      display: flex;
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* 步驟一：飢餓度互動區塊 */
+    .hunger-card {
+      text-align: center;
+      padding: 32px 26px;
+    }
+
+    .hunger-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .hunger-subtitle {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-bottom: 24px;
+    }
+
+    .slider-box {
+      max-width: 520px;
+      margin: 0 auto 28px;
+      background-color: #FAF6F0;
+      padding: 20px 24px 18px;
+      border-radius: 20px;
+      border: 1px solid var(--border-soft);
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      font-weight: 700;
+      font-size: 0.96rem;
+    }
+
+    .slider-badge {
+      background-color: var(--warm-apricot);
+      color: #FFFFFF;
+      padding: 4px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 0.88rem;
+    }
+
+    .hunger-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #D8E2DC 0%, #E8B89A 55%, #D69E7C 100%);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .hunger-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 4px solid var(--morandi-green-dark);
+      box-shadow: 0 3px 10px rgba(74, 68, 63, 0.25);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .hunger-range::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    .slider-ticks {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .hunger-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 26px;
+      text-align: left;
+    }
+
+    .hunger-option {
+      background-color: #FCFBF9;
+      border: 2px solid var(--border-soft);
+      border-radius: 20px;
+      padding: 20px 18px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hunger-option:hover {
+      transform: translateY(-3px);
+      border-color: var(--warm-apricot);
+      box-shadow: 0 8px 20px rgba(74, 68, 63, 0.08);
+    }
+
+    .hunger-option.selected {
+      background-color: #F4F7F5;
+      border-color: var(--morandi-green);
+      box-shadow: 0 8px 22px rgba(143, 168, 155, 0.22);
+    }
+
+    .hunger-option-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .hunger-emoji {
+      font-size: 2.1rem;
+    }
+
+    .hunger-level-tag {
+      font-size: 0.78rem;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      background-color: #EFE9E0;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .hunger-option.selected .hunger-level-tag {
+      background-color: var(--morandi-green);
+      color: #FFFFFF;
+    }
+
+    .hunger-option h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .hunger-desc {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .hunger-preview-list {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-soft);
+      font-size: 0.8rem;
+      color: var(--morandi-green-dark);
+      font-weight: 600;
+    }
+
+    .hunger-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      align-items: center;
+    }
+
+    /* 步驟二：轉盤區 */
+    .step2-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .filter-btn {
+      background-color: #FFFFFF;
+      color: var(--text-muted);
+      border: 1.5px solid var(--border-soft);
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .filter-btn:hover {
+      border-color: var(--morandi-green);
+      color: var(--text-main);
+    }
+
+    .filter-btn.active {
+      background-color: var(--warm-apricot);
+      color: #FFFFFF;
+      border-color: var(--warm-apricot);
+      box-shadow: 0 4px 12px rgba(226, 169, 134, 0.35);
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .wheel-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      padding: 28px 20px;
+    }
+
+    .wheel-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 400px;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wheel-pointer {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 16px solid transparent;
+      border-right: 16px solid transparent;
+      border-top: 30px solid var(--warm-apricot-dark);
+      filter: drop-shadow(0 4px 6px rgba(74, 68, 63, 0.25));
+      z-index: 10;
+      transform-origin: top center;
+    }
+
+    .wheel-pointer.tick {
+      animation: pointerTick 0.12s ease;
+    }
+
+    @keyframes pointerTick {
+      0% { transform: translateX(-50%) rotate(0deg); }
+      50% { transform: translateX(-50%) rotate(-14deg); }
+      100% { transform: translateX(-50%) rotate(0deg); }
+    }
+
+    #wheelCanvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      box-shadow: 0 12px 30px rgba(74, 68, 63, 0.14);
+      background-color: #FFFFFF;
+    }
+
+    .wheel-center-btn {
+      position: absolute;
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #FFFFFF 0%, #F4EFE8 100%);
+      border: 4px solid var(--morandi-green);
+      box-shadow: 0 6px 18px rgba(74, 68, 63, 0.18);
+      font-weight: 800;
+      color: var(--morandi-green-dark);
+      font-size: 0.95rem;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wheel-center-btn:hover {
+      transform: scale(1.06);
+    }
+
+    .wheel-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .sound-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      background-color: #FAF6F0;
+      border: 1px solid var(--border-soft);
+    }
+
+    /* 清單管理區 */
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 8px;
+    }
+
+    .panel-header h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .count-badge {
+      background-color: #EFE9E0;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+    }
+
+    .add-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+      background-color: #FAF6F0;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-soft);
+    }
+
+    .add-form input,
+    .add-form select {
+      font-family: inherit;
+      font-size: 0.9rem;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background-color: #FFFFFF;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .add-form input:focus,
+    .add-form select:focus {
+      border-color: var(--morandi-green);
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+    }
+
+    .btn-add {
+      background-color: var(--morandi-green);
+      color: #FFFFFF;
+      font-weight: 700;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+
+    .btn-add:hover {
+      background-color: var(--morandi-green-dark);
+    }
+
+    .shop-list {
+      list-style: none;
+      max-height: 330px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .shop-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background-color: #FCFBF9;
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      gap: 10px;
+    }
+
+    .shop-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .color-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .shop-text {
+      min-width: 0;
+    }
+
+    .shop-name {
+      font-size: 0.94rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .shop-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .btn-remove {
+      background-color: transparent;
+      color: #B4A89E;
+      font-size: 1.2rem;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .btn-remove:hover {
+      background-color: #F4E6E4;
+      color: #B96C65;
+    }
+
+    .list-footer {
+      margin-top: 12px;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .btn-text {
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      text-decoration: underline;
+      padding: 4px 6px;
+    }
+
+    .btn-text:hover {
+      color: var(--text-main);
+    }
+
+    /* 抽籤紀錄區 */
+    .history-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .history-chip {
+      background-color: #FAF6F0;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-pill);
+      padding: 6px 14px;
+      font-size: 0.86rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .history-chip.decided {
+      background-color: #E7F0EA;
+      border-color: var(--morandi-green);
+      color: var(--morandi-green-dark);
+      font-weight: 700;
+    }
+
+    .history-time {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    /* 結果彈窗 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(74, 68, 63, 0.45);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal-card {
+      background-color: #FFFFFF;
+      border-radius: var(--radius-lg);
+      padding: 32px 26px 26px;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(74, 68, 63, 0.25);
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.88); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-emoji {
+      font-size: 3.4rem;
+      margin-bottom: 8px;
+    }
+
+    .modal-label {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .modal-shop-name {
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: var(--morandi-green-dark);
+      margin-bottom: 6px;
+    }
+
+    .modal-shop-tag {
+      display: inline-block;
+      background-color: #EFE9E0;
+      color: var(--text-main);
+      font-size: 0.85rem;
+      padding: 4px 14px;
+      border-radius: var(--radius-pill);
+      margin-bottom: 16px;
+    }
+
+    .modal-tip {
+      background-color: #FAF6F0;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 22px;
+      line-height: 1.5;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    /* 提示訊息 Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background-color: #4A443F;
+      color: #FFFFFF;
+      padding: 10px 20px;
+      border-radius: var(--radius-pill);
+      font-size: 0.9rem;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 200;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 860px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+      .hunger-grid {
+        grid-template-columns: 1fr;
+      }
+      .wheel-wrapper {
+        max-width: 340px;
+      }
+      .input-row {
+        grid-template-columns: 1fr 1fr;
+      }
+      .btn-add {
+        grid-column: span 2;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 頁首 -->
+    <header>
+      <div class="badge">臺北醫學大學 / 吳興街商圈</div>
+      <h1>北醫午餐命運大轉盤</h1>
+      <p>先測測今天的飢餓程度，再讓轉盤溫柔幫你決定今天中午吃什麼</p>
+    </header>
+
+    <!-- 步驟進度條 -->
+    <div class="stepper" aria-label="遊戲步驟進度">
+      <div class="step-item active" id="stepIndicator1">
+        <span class="step-num">1</span>
+        <span>測測飢餓度</span>
+      </div>
+      <div class="step-divider"></div>
+      <div class="step-item" id="stepIndicator2">
+        <span class="step-num">2</span>
+        <span>轉盤決定吃什麼</span>
+      </div>
+    </div>
+
+    <!-- 步驟一：飢餓程度選擇 -->
+    <section class="step-view active" id="step1View">
+      <div class="card hunger-card">
+        <h2 class="hunger-title">你現在肚子有多餓呢？</h2>
+        <p class="hunger-subtitle">拖曳能量條或直接點擊卡片，我們會幫你篩選出最適合的餐點</p>
+
+        <div class="slider-box">
+          <div class="slider-header">
+            <span>飢餓能量指數</span>
+            <span class="slider-badge" id="sliderBadgeText">3 分・正常餓</span>
+          </div>
+          <input type="range" min="1" max="5" step="1" value="3" class="hunger-range" id="hungerSlider" aria-label="選擇飢餓程度 1 到 5 分" />
+          <div class="slider-ticks">
+            <span>1 微餓</span>
+            <span>2 輕食</span>
+            <span>3 剛好</span>
+            <span>4 偏餓</span>
+            <span>5 爆食</span>
+          </div>
+        </div>
+
+        <div class="hunger-grid">
+          <div class="hunger-option" data-hunger="light" role="button" tabindex="0">
+            <div class="hunger-option-top">
+              <span class="hunger-emoji">😋</span>
+              <span class="hunger-level-tag">1~2 分</span>
+            </div>
+            <h3>微餓 / 輕食解饞</h3>
+            <p class="hunger-desc">適合吃點輕巧的、不給胃太大負擔。</p>
+            <div class="hunger-preview-list">威美早餐、米糕、豆花、涼麵、小熊鬆餅</div>
+          </div>
+
+          <div class="hunger-option selected" data-hunger="normal" role="button" tabindex="0">
+            <div class="hunger-option-top">
+              <span class="hunger-emoji">😊</span>
+              <span class="hunger-level-tag">3~4 分</span>
+            </div>
+            <h3>正常餓 / 剛剛好</h3>
+            <p class="hunger-desc">標準午餐份量，吃得滿足又舒服。</p>
+            <div class="hunger-preview-list">鬍鬚張魯肉飯、燒肉飯、鍋燒麵、潮味覺、八方雲集、貴貴水餃</div>
+          </div>
+
+          <div class="hunger-option" data-hunger="heavy" role="button" tabindex="0">
+            <div class="hunger-option-top">
+              <span class="hunger-emoji">🤤</span>
+              <span class="hunger-level-tag">5 分</span>
+            </div>
+            <h3>超級餓 / 爆食模式</h3>
+            <p class="hunger-desc">需要大份量與重口味補充能量！</p>
+            <div class="hunger-preview-list">打拋豬飯、椒麻雞飯、自助餐、焗烤義大利麵</div>
+          </div>
+        </div>
+
+        <div class="hunger-actions">
+          <button class="btn-primary" id="goToWheelBtn">進入轉盤決定！</button>
+          <button class="btn-secondary" id="skipHungerBtn">不管啦！全部 15 家都放進去</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 步驟二：命運大轉盤 -->
+    <div class="step-view" id="step2View">
+      <div class="step2-topbar">
+        <button class="btn-secondary" id="backToStep1Btn">← 重新選擇飢餓度</button>
+        <nav class="filter-bar" aria-label="飢餓度篩選">
+          <button class="filter-btn" data-filter="light">😋 微餓輕食</button>
+          <button class="filter-btn" data-filter="normal">😊 正常剛好</button>
+          <button class="filter-btn" data-filter="heavy">🤤 超級餓爆食</button>
+          <button class="filter-btn active" data-filter="all">全部美食</button>
+        </nav>
+      </div>
+
+      <!-- 主要區塊：轉盤 + 清單管理 -->
+      <div class="main-grid">
+        <section class="card wheel-card">
+          <div class="wheel-wrapper">
+            <div class="wheel-pointer" id="wheelPointer"></div>
+            <canvas id="wheelCanvas" width="440" height="440"></canvas>
+            <button class="wheel-center-btn" id="centerSpinBtn" aria-label="開始旋轉轉盤">GO!</button>
+          </div>
+          <div class="wheel-controls">
+            <button class="btn-primary" id="spinBtn">開始命運轉盤</button>
+            <label class="sound-toggle">
+              <input type="checkbox" id="soundToggle" checked />
+              <span>轉盤音效</span>
+            </label>
+          </div>
+        </section>
+
+        <aside class="card">
+          <div class="panel-header">
+            <h2>目前轉盤清單</h2>
+            <span class="count-badge" id="shopCountBadge">0 家</span>
+          </div>
+
+          <form class="add-form" id="addShopForm">
+            <input type="text" id="newShopName" placeholder="新增想吃的店名（例：吳興街水餃）" maxlength="20" required />
+            <div class="input-row">
+              <select id="newShopHunger" aria-label="選擇飢餓度標籤">
+                <option value="light">微餓輕食</option>
+                <option value="normal" selected>正常剛好</option>
+                <option value="heavy">超級餓爆食</option>
+              </select>
+              <select id="newShopGroup" aria-label="選擇餐點類別">
+                <option value="rice">飯類主食</option>
+                <option value="noodle">麵食・異國</option>
+                <option value="dumpling">水餃・滷味</option>
+                <option value="snack">早點・點心</option>
+              </select>
+              <button type="submit" class="btn-add">＋ 新增</button>
+            </div>
+          </form>
+
+          <ul class="shop-list" id="shopList"></ul>
+
+          <div class="list-footer">
+            <button type="button" class="btn-text" id="resetListBtn">還原預設 15 家清單</button>
+          </div>
+        </aside>
+      </div>
+
+      <!-- 抽籤紀錄區 -->
+      <section class="card">
+        <div class="panel-header">
+          <h2>今日抽籤紀錄</h2>
+          <button type="button" class="btn-text" id="clearHistoryBtn">清除紀錄</button>
+        </div>
+        <div class="history-list" id="historyList"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- 結果彈窗 -->
+  <div class="modal-backdrop" id="resultModal" role="dialog" aria-modal="true" aria-labelledby="modalShopName">
+    <div class="modal-card">
+      <div class="modal-emoji" id="modalEmoji">🍽️</div>
+      <div class="modal-label">命運為你選中了</div>
+      <div class="modal-shop-name" id="modalShopName">鬍鬚張魯肉飯</div>
+      <div class="modal-shop-tag" id="modalShopTag">正常剛好 · 飯類主食</div>
+      <div class="modal-tip" id="modalTip">💡 今日午餐小叮嚀</div>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="modalReselectHungerBtn">重選飢餓度</button>
+        <button class="btn-secondary" id="retryBtn">再轉一次</button>
+        <button class="btn-primary" id="confirmBtn">就決定吃這家！</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 提示訊息 -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // =========================
+    // 預設北醫 / 吳興街美食資料 (15 家新版清單 + 飢餓度標籤)
+    // =========================
+    const STORAGE_KEY_SHOPS = "tmu_lunch_wheel_v3_shops";
+    const STORAGE_KEY_HISTORY = "tmu_lunch_wheel_v3_history";
+
+    const DEFAULT_SHOPS = [
+      { id: 1, name: "鬍鬚張魯肉飯", tag: "飯類主食", group: "rice", hunger: "normal", emoji: "🍚" },
+      { id: 2, name: "燒肉飯", tag: "飯類主食", group: "rice", hunger: "normal", emoji: "🥩" },
+      { id: 3, name: "打拋豬飯", tag: "飯類主食", group: "rice", hunger: "heavy", emoji: "🌶️" },
+      { id: 4, name: "椒麻雞飯", tag: "飯類主食", group: "rice", hunger: "heavy", emoji: "🍗" },
+      { id: 5, name: "威美早餐", tag: "早點・點心", group: "snack", hunger: "light", emoji: "🥪" },
+      { id: 6, name: "米糕", tag: "飯類主食", group: "rice", hunger: "light", emoji: "🍙" },
+      { id: 7, name: "鍋燒麵", tag: "麵食・異國", group: "noodle", hunger: "normal", emoji: "🍜" },
+      { id: 8, name: "豆花", tag: "早點・點心", group: "snack", hunger: "light", emoji: "🥣" },
+      { id: 9, name: "自助餐", tag: "飯類主食", group: "rice", hunger: "heavy", emoji: "🍱" },
+      { id: 10, name: "涼麵", tag: "麵食・異國", group: "noodle", hunger: "light", emoji: "🥢" },
+      { id: 11, name: "焗烤義大利麵", tag: "麵食・異國", group: "noodle", hunger: "heavy", emoji: "🍝" },
+      { id: 12, name: "潮味覺", tag: "水餃・滷味", group: "dumpling", hunger: "normal", emoji: "🍢" },
+      { id: 13, name: "八方雲集", tag: "水餃・滷味", group: "dumpling", hunger: "normal", emoji: "🥟" },
+      { id: 14, name: "貴貴水餃", tag: "水餃・滷味", group: "dumpling", hunger: "normal", emoji: "🥟" },
+      { id: 15, name: "小熊鬆餅", tag: "早點・點心", group: "snack", hunger: "light", emoji: "🧇" }
+    ];
+
+    const HUNGER_LABELS = {
+      light: "😋 微餓輕食",
+      normal: "😊 正常剛好",
+      heavy: "🤤 超級餓爆食",
+      all: "全部美食"
+    };
+
+    const GROUP_LABELS = {
+      rice: "飯類主食",
+      noodle: "麵食・異國",
+      dumpling: "水餃・滷味",
+      snack: "早點・點心"
+    };
+
+    const SLICE_COLORS = [
+      "#8FA89B", "#E8C3A5", "#9EB2C0", "#D9B3B0", "#B9AEC4",
+      "#A7BDB1", "#E2A986", "#B3C3CE", "#E0C0BD", "#C8BECF"
+    ];
+
+    const LUNCH_TIPS = [
+      "記得多喝水，下午上課／上班更有精神！",
+      "如果怕排隊，可以比平時提早 10 分鐘出發喔。",
+      "配上一杯無糖茶，解膩又清爽。",
+      "吃飽後可以繞著校園散步 5 分鐘幫助消化。",
+      "今天辛苦了，好好享受這頓溫暖的午餐吧！"
+    ];
+
+    // 安全存取 localStorage
+    function loadFromStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function saveToStorage(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {
+        // 忽略隱私模式或環境限制
+      }
+    }
+
+    // 狀態
+    let shops = loadFromStorage(STORAGE_KEY_SHOPS, DEFAULT_SHOPS.map(s => ({ ...s })));
+    let history = loadFromStorage(STORAGE_KEY_HISTORY, []);
+    let nextId = shops.reduce((max, s) => Math.max(max, s.id || 0), 0) + 1;
+    let currentFilter = "all";
+    let selectedHunger = "normal";
+    let currentAngle = 0; // 弧度
+    let isSpinning = false;
+    let audioCtx = null;
+    let lastTickIndex = -1;
+
+    // DOM 元素
+    const step1View = document.getElementById("step1View");
+    const step2View = document.getElementById("step2View");
+    const stepIndicator1 = document.getElementById("stepIndicator1");
+    const stepIndicator2 = document.getElementById("stepIndicator2");
+    const hungerSlider = document.getElementById("hungerSlider");
+    const sliderBadgeText = document.getElementById("sliderBadgeText");
+    const hungerOptions = document.querySelectorAll(".hunger-option");
+    const goToWheelBtn = document.getElementById("goToWheelBtn");
+    const skipHungerBtn = document.getElementById("skipHungerBtn");
+    const backToStep1Btn = document.getElementById("backToStep1Btn");
+    const modalReselectHungerBtn = document.getElementById("modalReselectHungerBtn");
+
+    const canvas = document.getElementById("wheelCanvas");
+    const ctx = canvas.getContext("2d");
+    const wheelPointer = document.getElementById("wheelPointer");
+    const spinBtn = document.getElementById("spinBtn");
+    const centerSpinBtn = document.getElementById("centerSpinBtn");
+    const soundToggle = document.getElementById("soundToggle");
+    const filterBtns = document.querySelectorAll(".filter-btn");
+
+    const shopListEl = document.getElementById("shopList");
+    const shopCountBadge = document.getElementById("shopCountBadge");
+    const addShopForm = document.getElementById("addShopForm");
+    const newShopName = document.getElementById("newShopName");
+    const newShopHunger = document.getElementById("newShopHunger");
+    const newShopGroup = document.getElementById("newShopGroup");
+    const resetListBtn = document.getElementById("resetListBtn");
+
+    const historyListEl = document.getElementById("historyList");
+    const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+
+    const resultModal = document.getElementById("resultModal");
+    const modalEmoji = document.getElementById("modalEmoji");
+    const modalShopName = document.getElementById("modalShopName");
+    const modalShopTag = document.getElementById("modalShopTag");
+    const modalTip = document.getElementById("modalTip");
+    const retryBtn = document.getElementById("retryBtn");
+    const confirmBtn = document.getElementById("confirmBtn");
+    const toastEl = document.getElementById("toast");
+
+    // Toast 提示
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+    }
+
+    // Web Audio API 音效
+    function initAudio() {
+      if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTickSound() {
+      if (!soundToggle.checked || !audioCtx) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(620, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(280, audioCtx.currentTime + 0.04);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.055);
+      } catch (e) {}
+    }
+
+    function playWinSound() {
+      if (!soundToggle.checked || !audioCtx) return;
+      try {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const t = audioCtx.currentTime + i * 0.09;
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.11, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + 0.35);
+        });
+      } catch (e) {}
+    }
+
+    // 取得目前篩選後的店家
+    function getFilteredShops() {
+      if (currentFilter === "all") return shops;
+      return shops.filter(s => s.hunger === currentFilter);
+    }
+
+    function setFilterAndUI(filterKey) {
+      currentFilter = filterKey;
+      filterBtns.forEach(b => {
+        b.classList.toggle("active", b.dataset.filter === filterKey);
+      });
+      drawWheel();
+      renderShopList();
+    }
+
+    function goToStep(stepNum) {
+      if (stepNum === 1) {
+        step1View.classList.add("active");
+        step2View.classList.remove("active");
+        stepIndicator1.classList.add("active");
+        stepIndicator1.classList.remove("done");
+        stepIndicator2.classList.remove("active");
+      } else {
+        step1View.classList.remove("active");
+        step2View.classList.add("active");
+        stepIndicator1.classList.remove("active");
+        stepIndicator1.classList.add("done");
+        stepIndicator2.classList.add("active");
+        drawWheel();
+        renderShopList();
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function syncHungerSelection(hungerKey, sliderVal) {
+      selectedHunger = hungerKey;
+      hungerOptions.forEach(card => {
+        card.classList.toggle("selected", card.dataset.hunger === hungerKey);
+      });
+      if (sliderVal !== undefined) {
+        hungerSlider.value = sliderVal;
+      }
+      const val = Number(hungerSlider.value);
+      const badgeMap = {
+        1: "1 分・微餓解饞",
+        2: "2 分・輕食剛剛好",
+        3: "3 分・正常餓",
+        4: "4 分・有點餓了",
+        5: "5 分・超級餓爆食"
+      };
+      sliderBadgeText.textContent = badgeMap[val] || "3 分・正常餓";
+    }
+
+    // 繪製轉盤
+    function drawWheel() {
+      const items = getFilteredShops();
+      const w = canvas.width;
+      const h = canvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const radius = Math.min(cx, cy) - 10;
+
+      ctx.clearRect(0, 0, w, h);
+
+      if (items.length === 0) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fillStyle = "#EFE9E0";
+        ctx.fill();
+        ctx.fillStyle = "#847B73";
+        ctx.font = "bold 18px 'Microsoft JhengHei', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("此分類目前沒有店家", cx, cy);
+        return;
+      }
+
+      const sliceAngle = (Math.PI * 2) / items.length;
+      const fontSize = items.length >= 12 ? 14 : items.length >= 8 ? 16 : 18;
+
+      items.forEach((shop, i) => {
+        const startAngle = currentAngle + i * sliceAngle;
+        const endAngle = startAngle + sliceAngle;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, startAngle, endAngle);
+        ctx.closePath();
+        ctx.fillStyle = SLICE_COLORS[i % SLICE_COLORS.length];
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#FFFFFF";
+        ctx.stroke();
+
+        // 繪製文字
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(startAngle + sliceAngle / 2);
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = `bold ${fontSize}px 'Microsoft JhengHei', sans-serif`;
+        ctx.shadowColor = "rgba(74, 68, 63, 0.25)";
+        ctx.shadowBlur = 4;
+        const displayName = shop.name.length > 7 ? shop.name.slice(0, 6) + "…" : shop.name;
+        ctx.fillText(displayName, radius - 18, 0);
+        ctx.restore();
+      });
+
+      // 外圈白邊裝飾
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.stroke();
+    }
+
+    // 計算目前指針指向的索引（指針在頂部 -Math.PI / 2）
+    function getPointerIndex(angle, count) {
+      if (count === 0) return -1;
+      const sliceAngle = (Math.PI * 2) / count;
+      let normalized = (-Math.PI / 2 - angle) % (Math.PI * 2);
+      if (normalized < 0) normalized += Math.PI * 2;
+      return Math.floor(normalized / sliceAngle) % count;
+    }
+
+    // 開始旋轉
+    function startSpin() {
+      const items = getFilteredShops();
+      if (isSpinning) return;
+      if (items.length === 0) {
+        showToast("目前分類沒有店家，請先新增或切換分類！");
+        return;
+      }
+
+      initAudio();
+      isSpinning = true;
+      spinBtn.disabled = true;
+      centerSpinBtn.disabled = true;
+      lastTickIndex = getPointerIndex(currentAngle, items.length);
+
+      const startAngle = currentAngle;
+      const extraTurns = 5 + Math.random() * 3;
+      const targetAngle = startAngle + extraTurns * Math.PI * 2 + Math.random() * Math.PI * 2;
+      const duration = 4000;
+      const startTime = performance.now();
+
+      function easeOutCubic(t) {
+        return 1 - Math.pow(1 - t, 3);
+      }
+
+      function animate(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = easeOutCubic(progress);
+        currentAngle = startAngle + (targetAngle - startAngle) * eased;
+
+        drawWheel();
+
+        const idx = getPointerIndex(currentAngle, items.length);
+        if (idx !== lastTickIndex) {
+          lastTickIndex = idx;
+          playTickSound();
+          wheelPointer.classList.remove("tick");
+          void wheelPointer.offsetWidth;
+          wheelPointer.classList.add("tick");
+        }
+
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          isSpinning = false;
+          spinBtn.disabled = false;
+          centerSpinBtn.disabled = false;
+          const winner = items[idx];
+          playWinSound();
+          onWin(winner);
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    // 渲染店家清單
+    function renderShopList() {
+      const items = getFilteredShops();
+      shopCountBadge.textContent = `${items.length} 家`;
+      shopListEl.innerHTML = "";
+
+      if (items.length === 0) {
+        shopListEl.innerHTML = `<li style="text-align:center;color:var(--text-muted);padding:18px 0;font-size:0.9rem;">此篩選條件目前沒有店家</li>`;
+        return;
+      }
+
+      items.forEach((shop, i) => {
+        const li = document.createElement("li");
+        li.className = "shop-item";
+        const hungerLabel = HUNGER_LABELS[shop.hunger] || "😊 正常剛好";
+        li.innerHTML = `
+          <div class="shop-info">
+            <span class="color-dot" style="background-color:${SLICE_COLORS[i % SLICE_COLORS.length]}"></span>
+            <div class="shop-text">
+              <div class="shop-name" title="${shop.name}">${shop.emoji || "🍽️"} ${shop.name}</div>
+              <div class="shop-sub">${hungerLabel} · ${shop.tag}</div>
+            </div>
+          </div>
+          <button class="btn-remove" data-id="${shop.id}" title="移除此店家" aria-label="移除 ${shop.name}">×</button>
+        `;
+        shopListEl.appendChild(li);
+      });
+    }
+
+    // 渲染紀錄
+    function renderHistory() {
+      historyListEl.innerHTML = "";
+      if (history.length === 0) {
+        historyListEl.innerHTML = `<span style="color: var(--text-muted); font-size: 0.9rem;">還沒有紀錄喔，快來轉出今天的第一餐吧！</span>`;
+        return;
+      }
+      history.slice(0, 10).forEach(entry => {
+        const div = document.createElement("div");
+        div.className = "history-chip" + (entry.decided ? " decided" : "");
+        const hungerText = entry.hungerLabel ? `[${entry.hungerLabel}] ` : "";
+        div.innerHTML = `
+          <span>${entry.decided ? "✓ " : ""}${hungerText}${entry.name}</span>
+          <span class="history-time">${entry.time}</span>
+        `;
+        historyListEl.appendChild(div);
+      });
+    }
+
+    // 中獎處理
+    function onWin(shop) {
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      const shopHungerText = HUNGER_LABELS[shop.hunger] || "正常剛好";
+      history.unshift({
+        id: Date.now(),
+        name: shop.name,
+        hungerLabel: shopHungerText.replace(/^[^\s]+\s/, ""),
+        time: timeStr,
+        decided: false
+      });
+      if (history.length > 15) history.pop();
+      saveToStorage(STORAGE_KEY_HISTORY, history);
+      renderHistory();
+
+      modalEmoji.textContent = shop.emoji || "🍽️";
+      modalShopName.textContent = shop.name;
+      modalShopTag.textContent = `${shopHungerText} · ${shop.tag}`;
+      modalTip.textContent = "💡 今日午餐小叮嚀：" + LUNCH_TIPS[Math.floor(Math.random() * LUNCH_TIPS.length)];
+      resultModal.classList.add("show");
+    }
+
+    function closeModal() {
+      resultModal.classList.remove("show");
+    }
+
+    // =========================
+    // 事件綁定
+    // =========================
+    hungerSlider.addEventListener("input", () => {
+      const val = Number(hungerSlider.value);
+      if (val <= 2) syncHungerSelection("light");
+      else if (val <= 4) syncHungerSelection("normal");
+      else syncHungerSelection("heavy");
+    });
+
+    hungerOptions.forEach(card => {
+      const selectCard = () => {
+        const key = card.dataset.hunger;
+        const defaultVal = key === "light" ? 2 : key === "normal" ? 3 : 5;
+        syncHungerSelection(key, defaultVal);
+      };
+      card.addEventListener("click", selectCard);
+      card.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          selectCard();
+        }
+      });
+    });
+
+    goToWheelBtn.addEventListener("click", () => {
+      setFilterAndUI(selectedHunger);
+      goToStep(2);
+      showToast(`已為你篩選「${HUNGER_LABELS[selectedHunger]}」餐點！`);
+    });
+
+    skipHungerBtn.addEventListener("click", () => {
+      setFilterAndUI("all");
+      goToStep(2);
+      showToast("已將全部 15 家美食都放進轉盤囉！");
+    });
+
+    backToStep1Btn.addEventListener("click", () => {
+      if (isSpinning) return;
+      goToStep(1);
+    });
+
+    stepIndicator1.addEventListener("click", () => {
+      if (isSpinning || !step2View.classList.contains("active")) return;
+      goToStep(1);
+    });
+
+    modalReselectHungerBtn.addEventListener("click", () => {
+      closeModal();
+      goToStep(1);
+    });
+
+    retryBtn.addEventListener("click", () => {
+      closeModal();
+      setTimeout(startSpin, 180);
+    });
+
+    confirmBtn.addEventListener("click", () => {
+      if (history.length > 0) {
+        history[0].decided = true;
+        saveToStorage(STORAGE_KEY_HISTORY, history);
+        renderHistory();
+      }
+      closeModal();
+      showToast("太棒了！今天就去吃這家吧 🍽️");
+    });
+
+    resultModal.addEventListener("click", e => {
+      if (e.target === resultModal) closeModal();
+    });
+
+    spinBtn.addEventListener("click", startSpin);
+    centerSpinBtn.addEventListener("click", startSpin);
+
+    filterBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (isSpinning) return;
+        setFilterAndUI(btn.dataset.filter);
+      });
+    });
+
+    addShopForm.addEventListener("submit", e => {
+      e.preventDefault();
+      if (isSpinning) return;
+      const name = newShopName.value.trim();
+      const hunger = newShopHunger.value;
+      const group = newShopGroup.value;
+      if (!name) return;
+
+      const emojiMap = { rice: "🍚", noodle: "🍜", dumpling: "🥟", snack: "🧇" };
+      shops.push({
+        id: nextId++,
+        name,
+        tag: GROUP_LABELS[group],
+        group,
+        hunger,
+        emoji: emojiMap[group] || "🍽️"
+      });
+      saveToStorage(STORAGE_KEY_SHOPS, shops);
+      newShopName.value = "";
+      drawWheel();
+      renderShopList();
+      showToast(`已新增「${name}」（${HUNGER_LABELS[hunger]}）！`);
+    });
+
+    shopListEl.addEventListener("click", e => {
+      const btn = e.target.closest(".btn-remove");
+      if (!btn || isSpinning) return;
+      const id = Number(btn.dataset.id);
+      shops = shops.filter(s => s.id !== id);
+      saveToStorage(STORAGE_KEY_SHOPS, shops);
+      drawWheel();
+      renderShopList();
+      showToast("已移除該店家");
+    });
+
+    resetListBtn.addEventListener("click", () => {
+      if (isSpinning) return;
+      shops = DEFAULT_SHOPS.map(s => ({ ...s }));
+      nextId = shops.reduce((max, s) => Math.max(max, s.id), 0) + 1;
+      saveToStorage(STORAGE_KEY_SHOPS, shops);
+      drawWheel();
+      renderShopList();
+      showToast("已還原預設 15 家北醫美食清單！");
+    });
+
+    clearHistoryBtn.addEventListener("click", () => {
+      history = [];
+      saveToStorage(STORAGE_KEY_HISTORY, history);
+      renderHistory();
+      showToast("已清除抽籤紀錄");
+    });
+
+    // 初始化
+    syncHungerSelection("normal", 3);
+    renderHistory();
+    drawWheel();
+  </script>
+</body>
+</html>
