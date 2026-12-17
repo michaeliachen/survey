@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>金山地瓜伴手禮｜命定產品配對小遊戲</title>
+    <style>
+        /* =========================================
+           全域變數與基礎樣式 (呼應網站的大地暖色調)
+           ========================================= */
+        :root {
+            --color-bg: #fcf8f0;          /* 溫潤米白背景 */
+            --color-card: #ffffff;        /* 卡片白底 */
+            --color-primary: #d9822b;     /* 地瓜金橘色 */
+            --color-primary-dark: #b86819;/* 深橘色 hover */
+            --color-secondary: #5c7a29;   /* 自然草綠色 (原價/標籤) */
+            --color-brown: #5a381e;       /* 烤地瓜深棕色 */
+            --color-text: #3d2c20;        /* 主要文字深褐 */
+            --color-text-light: #7a685b;  /* 輔助文字 */
+            --color-red-gift: #c43c35;    /* 禮盒喜氣紅 */
+            --color-purple: #824d8c;      /* 紫心地瓜紫 */
+            --shadow-soft: 0 10px 30px rgba(90, 56, 30, 0.12);
+            --radius-lg: 20px;
+            --radius-md: 12px;
+            --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+            background-color: var(--color-bg);
+            /* 微點陣紋理背景 */
+            background-image: radial-gradient(#e8dcc8 1.5px, transparent 1.5px);
+            background-size: 24px 24px;
+            color: var(--color-text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            overflow-x: hidden;
+        }
+
+        /* =========================================
+           遊戲主容器
+           ========================================= */
+        .game-container {
+            width: 100%;
+            max-width: 560px;
+            background: var(--color-card);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-soft);
+            border: 3px solid #f0e3d0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* 頂部裝飾條 */
+        .top-bar {
+            background: linear-gradient(90deg, var(--color-primary), #f0a830, var(--color-secondary));
+            height: 8px;
+            width: 100%;
+        }
+
+        /* 畫面切換控制 */
+        .screen {
+            display: none;
+            padding: 32px 24px;
+            text-align: center;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* =========================================
+           開始畫面 (Start Screen)
+           ========================================= */
+        .hero-icon {
+            width: 110px;
+            height: 110px;
+            margin: 0 auto 20px;
+            background: #fff5e6;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 0 15px rgba(217, 130, 43, 0.15);
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .badge-tag {
+            display: inline-block;
+            background-color: #f3f7e8;
+            color: var(--color-secondary);
+            border: 1px solid #d5e3b6;
+            font-size: 0.85rem;
+            font-weight: bold;
+            padding: 4px 14px;
+            border-radius: 50px;
+            margin-bottom: 14px;
+        }
+
+        h1 {
+            font-size: 1.75rem;
+            color: var(--color-brown);
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .subtitle {
+            color: var(--color-text-light);
+            font-size: 1rem;
+            line-height: 1.6;
+            margin-bottom: 28px;
+        }
+
+        /* =========================================
+           按鈕樣式
+           ========================================= */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 14px 32px;
+            font-size: 1.05rem;
+            font-weight: bold;
+            border-radius: 50px;
+            border: none;
+            cursor: pointer;
+            transition: var(--transition);
+            width: 100%;
+            max-width: 280px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #f3a638, var(--color-primary));
+            color: #fff;
+            box-shadow: 0 6px 18px rgba(217, 130, 43, 0.35);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 22px rgba(217, 130, 43, 0.45);
+        }
+
+        .btn-primary:active {
+            transform: translateY(1px);
+        }
+
+        .btn-secondary {
+            background: var(--color-brown);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(90, 56, 30, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: #422814;
+            transform: translateY(-2px);
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--color-brown);
+            border: 2px solid #e0d0bd;
+        }
+
+        .btn-outline:hover {
+            background: #f9f3eb;
+            border-color: var(--color-primary);
+        }
+
+        /* =========================================
+           問題畫面 (Quiz Screen)
+           ========================================= */
+        .progress-wrapper {
+            margin-bottom: 24px;
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: var(--color-text-light);
+            margin-bottom: 8px;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 10px;
+            background-color: #f0e6d8;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--color-primary), #f7b731);
+            width: 33%;
+            border-radius: 10px;
+            transition: width 0.4s ease;
+        }
+
+        .question-title {
+            font-size: 1.35rem;
+            color: var(--color-brown);
+            margin-bottom: 24px;
+            line-height: 1.4;
+        }
+
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .option-card {
+            display: flex;
+            align-items: center;
+            text-align: left;
+            background: #fff;
+            border: 2px solid #ebdccc;
+            border-radius: var(--radius-md);
+            padding: 16px 18px;
+            cursor: pointer;
+            transition: var(--transition);
+            width: 100%;
+            font-family: inherit;
+        }
+
+        .option-card:hover {
+            border-color: var(--color-primary);
+            background: #fff9f0;
+            transform: translateX(4px);
+        }
+
+        .option-card:active {
+            transform: scale(0.98);
+        }
+
+        .option-emoji {
+            font-size: 1.8rem;
+            margin-right: 16px;
+            flex-shrink: 0;
+            background: #fcf4e8;
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .option-text h3 {
+            font-size: 1.05rem;
+            color: var(--color-brown);
+            margin-bottom: 3px;
+        }
+
+        .option-text p {
+            font-size: 0.85rem;
+            color: var(--color-text-light);
+        }
+
+        /* =========================================
+           分析中動畫畫面 (Loading Screen)
+           ========================================= */
+        .loading-box {
+            padding: 40px 0;
+        }
+
+        .spinner-potato {
+            width: 72px;
+            height: 72px;
+            margin: 0 auto 20px;
+            animation: spinBounce 1.2s ease-in-out infinite;
+        }
+
+        @keyframes spinBounce {
+            0% { transform: rotate(0deg) scale(1); }
+            50% { transform: rotate(180deg) scale(1.15); }
+            100% { transform: rotate(360deg) scale(1); }
+        }
+
+        /* =========================================
+           結果畫面 (Result Screen)
+           ========================================= */
+        .result-badge {
+            display: inline-block;
+            background: #fff0d9;
+            color: var(--color-primary-dark);
+            font-weight: bold;
+            font-size: 0.9rem;
+            padding: 6px 16px;
+            border-radius: 50px;
+            margin-bottom: 12px;
+        }
+
+        .product-visual {
+            width: 100%;
+            height: 180px;
+            background: #faf5ed;
+            border-radius: var(--radius-md);
+            border: 2px dashed #e2d1bc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 16px 0 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .shipping-tag {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: #fdf9e8;
+            border: 1px solid #d4c595;
+            color: #6b5e2d;
+            font-size: 0.75rem;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        .product-name {
+            font-size: 1.5rem;
+            color: var(--color-brown);
+            margin-bottom: 8px;
+        }
+
+        .product-desc {
+            color: var(--color-text-light);
+            font-size: 0.95rem;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            padding: 0 8px;
+        }
+
+        /* 價格區塊 (比照官網設計) */
+        .price-box {
+            background: #f9f6f0;
+            border-radius: var(--radius-md);
+            padding: 16px;
+            margin-bottom: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .price-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1rem;
+        }
+
+        .price-icon {
+            background-color: var(--color-secondary);
+            color: #fff;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+        }
+
+        .price-label {
+            color: var(--color-brown);
+            letter-spacing: 2px;
+            font-weight: bold;
+        }
+
+        .price-val {
+            font-weight: bold;
+            font-size: 1.15rem;
+            color: var(--color-primary-dark);
+        }
+
+        .price-val.member {
+            color: var(--color-secondary);
+            font-size: 1.35rem;
+        }
+
+        .result-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            align-items: center;
+        }
+
+        /* =========================================
+           留資表單區塊樣式 (寫入 Google 試算表)
+           ========================================= */
+        .lead-form-card {
+            background: #fdf9f3;
+            border: 2px solid #ecdcc8;
+            border-radius: var(--radius-md);
+            padding: 18px;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .lead-form-title {
+            font-size: 1rem;
+            color: var(--color-brown);
+            margin-bottom: 12px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--color-text-light);
+            margin-bottom: 4px;
+            font-weight: bold;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1.5px solid #e0d0bd;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-family: inherit;
+            color: var(--color-text);
+            background: #fff;
+            transition: var(--transition);
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 3px rgba(217, 130, 43, 0.15);
+        }
+
+        .form-submit-btn {
+            width: 100%;
+            max-width: 100%;
+            padding: 12px;
+            font-size: 0.95rem;
+            margin-top: 4px;
+        }
+
+        .form-submit-btn:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* 簡易自訂訊息框 (取代 alert) */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--color-brown);
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 50px;
+            font-size: 0.95rem;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        /* 響應式微調 */
+        @media (max-width: 480px) {
+            .screen {
+                padding: 24px 18px;
+            }
+            h1 {
+                font-size: 1.45rem;
+            }
+            .question-title {
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <main class="game-container">
+        <div class="top-bar"></div>
+
+        <!-- 1. 開始畫面 -->
+        <section id="screen-start" class="screen active">
+            <div class="hero-icon">
+                <!-- 可愛地瓜 inline SVG 插圖 -->
+                <svg width="68" height="68" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M20 55C18 35 38 18 60 22C82 26 88 45 78 65C68 85 38 88 26 74C22 69 21 62 20 55Z" fill="#D9822B"/>
+                    <path d="M28 52C26 38 40 26 56 29C72 32 76 46 69 61C62 76 40 78 32 67C29 63 29 58 28 52Z" fill="#F3A638"/>
+                    <circle cx="44" cy="48" r="3.5" fill="#5A381E"/>
+                    <circle cx="62" cy="52" r="3.5" fill="#5A381E"/>
+                    <path d="M48 58C50 61 55 62 58 59" stroke="#5A381E" stroke-width="3" stroke-linecap="round"/>
+                    <circle cx="38" cy="53" r="3" fill="#E87A5D" opacity="0.7"/>
+                    <circle cx="68" cy="57" r="3" fill="#E87A5D" opacity="0.7"/>
+                </svg>
+            </div>
+            <span class="badge-tag">🍠 30秒測驗・找到你的命定伴手禮</span>
+            <h1>今天想來點什麼<br>地瓜好滋味？</h1>
+            <p class="subtitle">
+                不知道要選酥脆蛋捲、綿密地瓜糕，還是澎湃的送禮禮盒嗎？<br>
+                回答 3 個簡單小問題，幫你配對最剛好的選擇！
+            </p>
+            <button id="btn-start" class="btn btn-primary">
+                開始配對測驗 ✨
+            </button>
+        </section>
+
+        <!-- 2. 測驗畫面 -->
+        <section id="screen-quiz" class="screen">
+            <div class="progress-wrapper">
+                <div class="progress-info">
+                    <span id="progress-text">第 1 題 / 共 3 題</span>
+                    <span id="progress-percent">33%</span>
+                </div>
+                <div class="progress-track">
+                    <div id="progress-fill" class="progress-fill"></div>
+                </div>
+            </div>
+
+            <h2 id="question-title" class="question-title">問題載入中...</h2>
+            <div id="options-container" class="options-list">
+                <!-- 由 JS 動態產生選項 -->
+            </div>
+        </section>
+
+        <!-- 3. 分析中動畫畫面 -->
+        <section id="screen-loading" class="screen">
+            <div class="loading-box">
+                <div class="spinner-potato">
+                    <svg width="72" height="72" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <ellipse cx="50" cy="50" rx="34" ry="26" transform="rotate(-25 50 50)" fill="#F3A638"/>
+                        <ellipse cx="50" cy="50" rx="28" ry="20" transform="rotate(-25 50 50)" fill="#D9822B"/>
+                        <circle cx="42" cy="46" r="4" fill="#FFF"/>
+                        <circle cx="58" cy="42" r="4" fill="#FFF"/>
+                    </svg>
+                </div>
+                <h2 style="color: var(--color-brown); margin-bottom: 8px;">正在為您挑選命定地瓜...</h2>
+                <p style="color: var(--color-text-light);">香氣馬上就出爐囉！</p>
+            </div>
+        </section>
+
+        <!-- 4. 結果畫面 -->
+        <section id="screen-result" class="screen">
+            <span class="result-badge">🎉 專屬推薦結果</span>
+
+            <div class="product-visual" id="result-visual">
+                <span class="shipping-tag">常溫運送</span>
+                <div id="result-svg" style="margin-bottom: 6px;"></div>
+                <span id="result-tagline" style="font-size: 0.85rem; color: var(--color-brown); font-weight: bold;"></span>
+            </div>
+
+            <h2 id="result-name" class="product-name">產品名稱</h2>
+            <p id="result-desc" class="product-desc">產品描述</p>
+
+            <div class="price-box">
+                <div class="price-row">
+                    <span class="price-icon">🛒</span>
+                    <span class="price-label">原 價</span>
+                    <span id="result-price-orig" class="price-val">$ 0</span>
+                </div>
+                <div class="price-row" id="member-price-row">
+                    <span class="price-icon">⭐</span>
+                    <span class="price-label">會員價</span>
+                    <span id="result-price-mem" class="price-val member">$ 0</span>
+                </div>
+            </div>
+
+            <!-- 寫入 Google 試算表的表單區塊 -->
+            <form id="lead-form" class="lead-form-card">
+                <div class="lead-form-title">🎁 留下資料，登記此款專屬推薦</div>
+                <div class="form-group">
+                    <label for="user-name">您的姓名</label>
+                    <input type="text" id="user-name" class="form-input" placeholder="例如：王小明" required>
+                </div>
+                <div class="form-group">
+                    <label for="user-contact">聯絡方式 (電話 / Line ID / Email)</label>
+                    <input type="text" id="user-contact" class="form-input" placeholder="例如：0912-345-678" required>
+                </div>
+                <button type="submit" id="btn-submit-form" class="btn btn-secondary form-submit-btn">
+                    送出訂購至金山薯童謠
+                </button>
+            </form>
+
+            <div class="result-actions">
+                <button id="btn-copy-result" class="btn btn-primary">
+                    📋 複製推薦結果去逛逛
+                </button>
+                <button id="btn-restart" class="btn btn-outline">
+                    🔄 重新測驗一次
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- 提示訊息 Toast -->
+    <div id="toast" class="toast">已複製推薦產品名稱！</div>
+
+    <script>
+        /* =========================================
+           產品資料庫 (根據圖片中的 7 款常溫產品建立)
+           ========================================= */
+        const products = {
+            cake: {
+                id: 'cake',
+                name: '全村的希望-地瓜糕',
+                origPrice: 320,
+                memberPrice: 280,
+                tagline: '紅心 x 紫心 雙重綿密享受',
+                desc: '嚴選台灣在地紅心與紫心地瓜製作，口感細緻不甜膩，最適合搭配熱茶，享受療癒的午後時光！',
+                bg: '#fff3f8',
+                svg: `<svg width="96" height="96" viewBox="0 0 100 100" fill="none">
+                        <rect x="18" y="34" width="38" height="44" rx="6" fill="#F6B93B" stroke="#D9822B" stroke-width="3"/>
+                        <rect x="44" y="24" width="38" height="44" rx="6" fill="#A55EEA" stroke="#824D8C" stroke-width="3"/>
+                        <circle cx="37" cy="56" r="6" fill="#FFEAA7"/>
+                        <circle cx="63" cy="46" r="6" fill="#D6A2E8"/>
+                      </svg>`
+            },
+            eggroll: {
+                id: 'eggroll',
+                name: '海苔蛋捲',
+                origPrice: 150,
+                memberPrice: 150,
+                tagline: '鹹甜酥脆・涮嘴第一名',
+                desc: '金黃酥脆的蛋捲包裹著鮮香海苔，鹹甜交織、層次豐富。價格親民好入手，追劇或辦公室解饞必備！',
+                bg: '#eef7f2',
+                svg: `<svg width="96" height="96" viewBox="0 0 100 100" fill="none">
+                        <rect x="18" y="42" width="64" height="16" rx="8" transform="rotate(-20 18 42)" fill="#F3A638" stroke="#B86819" stroke-width="3"/>
+                        <rect x="28" y="54" width="54" height="14" rx="7" transform="rotate(-10 28 54)" fill="#2D5A3C"/>
+                        <circle cx="72" cy="49" r="5" fill="#F6B93B"/>
+                      </svg>`
+            },
+            shanze: {
+                id: 'shanze',
+                name: '山澤韻光禮盒',
+                origPrice: 740,
+                memberPrice: 550,
+                tagline: '旗艦質感・山海雙享',
+                desc: '結合「海苔蛋捲」與「三條糕」的頂級雙拼組合，搭配沉穩雅緻的牛皮提袋，送給重要客戶或長輩最顯誠意！',
+                bg: '#f2f5eb',
+                svg: `<svg width="96" height="96" viewBox="0 0 100 100" fill="none">
+                        <rect x="14" y="28" width="72" height="50" rx="6" fill="#8C6D46" stroke="#5A381E" stroke-width="3"/>
+                        <rect x="20" y="34" width="28" height="38" rx="3" fill="#2D5A3C"/>
+                        <rect x="52" y="34" width="28" height="38" rx="3" fill="#F6B93B"/>
+                        <path d="M38 28V20C38 14 62 14 62 20V28" stroke="#5A381E" stroke-width="4" stroke-linecap="round"/>
+                      </svg>`
+            },
+            dadi: {
+                id: 'dadi',
+                name: '大地韻光禮盒',
+                origPrice: 600,
+                memberPrice: 450,
+                tagline: '經典三條糕・雅緻伴手禮',
+                desc: '質感滿分的經典「三條糕」禮盒，呈現大地樸實與豐收的韻味，預算剛剛好、面子與裡子都兼顧！',
+                bg: '#f8f3eb',
+                svg: `<svg width="96" height="96" viewBox="0 0 100 100" fill="none">
+                        <rect x="16" y="30" width="68" height="48" rx="6" fill="#A67C52" stroke="#5A381E" stroke-width="3"/>
+                        <rect x="24" y="38" width="52" height="32" rx="3" fill="#F3E5AB"/>
+                        <ellipse cx="50" cy="54" rx="16" ry="8" fill="#D9822B"/>
+                        <path d="M40 30V22C40 16 60 16 60 22V30" stroke="#5A381E" stroke-width="4" stroke-linecap="round"/>
+                      </svg>`
+            },
+            jixiang: {
+                id: 'jixiang',
+                name: '吉祥大禮盒',
+                origPrice: 450,
+                memberPrice: null,
+                tagline: '喜氣紅桶・超豐盛分享包',
+                desc: '大紅花朵設計提桶，裝滿各式各樣的精選地瓜零食！過年過節、家庭聚會帶上這一桶，大家一起吃超熱鬧。',
+                bg: '#fff0ef',
+                svg: `<svg width="96" height="96" viewBox="0 0 100 100" fill="none">
+                        <path d="M22 44H78L70 82H30L22 44Z" fill="#C43C35" stroke="#8C231D" stroke-width="3"/>
+                        <rect x="26" y="26" width="16" height="20" rx="3" transform="rotate(-12 26 26)" fill="#F6B93B"/>
+                        <rect x="44" y="22" width="18" height="22" rx="3" fill="#E67E22"/>
+                        <rect x="60" y="28" width="14" height="18" rx="3" transform="rotate(10 60 28)" fill="#A55EEA"/>
+                        <circle cx="50" cy="62" r="8" fill="#FFD3D0" opacity="0.5"/>
+                      </svg>`
+            },
+            ruyi: {
+                id: 'ruyi',
+                name: '如意大禮盒',
+                origPrice: 350,
+                memberPrice: null,
+                tagline: 'CP值之王・送禮大方又實惠',
+                desc: '同樣擁有喜氣可愛的紅色提桶包裝，內含多種風味地瓜零嘴，價格實惠、份量十足，是小資族團購送禮的首選！',
+                bg: '#fff2f0',
+                svg: `<svg width="96" height="96" viewBox="0 0 100 100" fill="none">
+                        <path d="M25 46H75L68 80H32L25 46Z" fill="#D14B44" stroke="#8C231D" stroke-width="3"/>
+                        <rect x="30" y="28" width="15" height="18" rx="3" transform="rotate(-8 30 28)" fill="#F6B93B"/>
+                        <rect x="48" y="26" width="16" height="20" rx="3" transform="rotate(8 48 26)" fill="#6AB04C"/>
+                        <circle cx="50" cy="63" r="6" fill="#FFFFFF" opacity="0.4"/>
+                      </svg>`
+            },
+            xingfu: {
+                id: 'xingfu',
+                name: '幸福小禮盒',
+                origPrice: 280,
+                memberPrice: null,
+                tagline: '輕巧喜氣・剛好的甜蜜心意',
+                desc: '不想提太重，卻又想把滿滿的幸福送出去嗎？這款精緻紅色小提桶裝滿精選小點心，拜訪好友或郊遊攜帶都超合適！',
+                bg: '#fff5f5',
+                svg: `<svg width="96" height="96" viewBox="0 0 100 100" fill="none">
+                        <path d="M29 50H71L65 78H35L29 50Z" fill="#E05A54" stroke="#8C231D" stroke-width="3"/>
+                        <rect x="34" y="34" width="14" height="16" rx="3" transform="rotate(-10 34 34)" fill="#F6B93B"/>
+                        <rect x="52" y="34" width="14" height="16" rx="3" transform="rotate(10 52 34)" fill="#A55EEA"/>
+                        <path d="M50 58L53 63L58 63L54 67L55 72L50 69L45 72L46 67L42 63L47 63L50 58Z" fill="#FFEAA7"/>
+                      </svg>`
+            }
+        };
+
+        /* =========================================
+           測驗題目與權重設定
+           ========================================= */
+        const questions = [
+            {
+                title: '1. 這次買地瓜點心，主要是為了什麼呢？',
+                options: [
+                    {
+                        emoji: '😋',
+                        title: '自己解饞 / 辦公室下午茶',
+                        desc: '想隨時來一口好吃又療癒的小點心',
+                        scores: { cake: 3, eggroll: 3 }
+                    },
+                    {
+                        emoji: '🎉',
+                        title: '拜訪親友 / 聚會大家一起吃',
+                        desc: '想要喜氣洋洋、大家都能拿著分食',
+                        scores: { jixiang: 3, ruyi: 3, xingfu: 3 }
+                    },
+                    {
+                        emoji: '🎁',
+                        title: '正式送禮 / 感謝重要的人',
+                        desc: '希望包裝雅緻有質感、體面大方',
+                        scores: { shanze: 3, dadi: 3 }
+                    }
+                ]
+            },
+            {
+                title: '2. 這次的預算大概落在哪裡呢？',
+                options: [
+                    {
+                        emoji: '💰',
+                        title: '小資無痛 ($300 以內)',
+                        desc: '先買來嚐鮮，或是送份輕鬆的小心意',
+                        scores: { eggroll: 4, cake: 3, xingfu: 3 }
+                    },
+                    {
+                        emoji: '💵',
+                        title: '經濟實惠 ($300 ~ $450)',
+                        desc: '追求最高 CP 值，份量跟質感都要有',
+                        scores: { ruyi: 4, jixiang: 3, dadi: 2, cake: 2 }
+                    },
+                    {
+                        emoji: '💎',
+                        title: '誠意滿滿 ($450 以上)',
+                        desc: '預算充足，要買就買最澎湃或最經典的',
+                        scores: { shanze: 4, dadi: 3, jixiang: 2 }
+                    }
+                ]
+            },
+            {
+                title: '3. 你最無法抗拒哪一種口感或包裝？',
+                options: [
+                    {
+                        emoji: '🍪',
+                        title: '卡滋酥脆、鹹甜涮嘴',
+                        desc: '一口接一口完全停不下來！',
+                        scores: { eggroll: 4, shanze: 2 }
+                    },
+                    {
+                        emoji: '🍠',
+                        title: '綿密細緻、濃郁地瓜香',
+                        desc: '配上一杯無糖熱茶簡直是絕配',
+                        scores: { cake: 4, dadi: 3, shanze: 2 }
+                    },
+                    {
+                        emoji: '🧺',
+                        title: '綜合分享、什麼都想來一點',
+                        desc: '小孩子才做選擇，我全都要！',
+                        scores: { jixiang: 4, ruyi: 4, xingfu: 4 }
+                    }
+                ]
+            }
+        ];
+
+        /* =========================================
+           遊戲狀態管理
+           ========================================= */
+        let currentStep = 0;
+        let userScores = {};
+
+        // DOM 元素取得
+        const screens = {
+            start: document.getElementById('screen-start'),
+            quiz: document.getElementById('screen-quiz'),
+            loading: document.getElementById('screen-loading'),
+            result: document.getElementById('screen-result')
+        };
+
+        const btnStart = document.getElementById('btn-start');
+        const btnRestart = document.getElementById('btn-restart');
+        const btnCopyResult = document.getElementById('btn-copy-result');
+        const leadForm = document.getElementById('lead-form');
+        const btnSubmitForm = document.getElementById('btn-submit-form');
+        const progressText = document.getElementById('progress-text');
+        const progressPercent = document.getElementById('progress-percent');
+        const progressFill = document.getElementById('progress-fill');
+        const questionTitle = document.getElementById('question-title');
+        const optionsContainer = document.getElementById('options-container');
+        const toast = document.getElementById('toast');
+
+        let currentRecommendedProduct = null;
+
+        // 切換畫面函式
+        function showScreen(screenKey) {
+            Object.values(screens).forEach(s => s.classList.remove('active'));
+            screens[screenKey].classList.add('active');
+        }
+
+        // 顯示提示訊息
+        function showToast(msg) {
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        // 初始化/重置遊戲
+        function initGame() {
+            currentStep = 0;
+            userScores = {};
+            Object.keys(products).forEach(key => {
+                userScores[key] = 0;
+            });
+            renderQuestion();
+            showScreen('quiz');
+        }
+
+        // 渲染當前題目
+        function renderQuestion() {
+            const q = questions[currentStep];
+            const total = questions.length;
+            const percent = Math.round(((currentStep + 1) / total) * 100);
+
+            progressText.textContent = `第 ${currentStep + 1} 題 / 共 ${total} 題`;
+            progressPercent.textContent = `${percent}%`;
+            progressFill.style.width = `${percent}%`;
+
+            questionTitle.textContent = q.title;
+            optionsContainer.innerHTML = '';
+
+            q.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-card';
+                btn.innerHTML = `
+                    <div class="option-emoji">${opt.emoji}</div>
+                    <div class="option-text">
+                        <h3>${opt.title}</h3>
+                        <p>${opt.desc}</p>
+                    </div>
+                `;
+                btn.addEventListener('click', () => handleAnswer(opt.scores));
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        // 處理使用者選擇
+        function handleAnswer(scores) {
+            // 累加權重分數
+            for (const [productKey, pts] of Object.entries(scores)) {
+                if (userScores[productKey] !== undefined) {
+                    userScores[productKey] += pts;
+                }
+            }
+
+            currentStep++;
+            if (currentStep < questions.length) {
+                renderQuestion();
+            } else {
+                // 進入分析動畫畫面，1.2 秒後顯示結果
+                showScreen('loading');
+                setTimeout(showResult, 1200);
+            }
+        }
+
+        // 計算並顯示最終推薦結果
+        function showResult() {
+            let bestKey = 'cake';
+            let maxScore = -1;
+
+            for (const [key, score] of Object.entries(userScores)) {
+                if (score > maxScore) {
+                    maxScore = score;
+                    bestKey = key;
+                }
+            }
+
+            const p = products[bestKey];
+            currentRecommendedProduct = p;
+
+            document.getElementById('result-visual').style.backgroundColor = p.bg;
+            document.getElementById('result-svg').innerHTML = p.svg;
+            document.getElementById('result-tagline').textContent = p.tagline;
+            document.getElementById('result-name').textContent = p.name;
+            document.getElementById('result-desc').textContent = p.desc;
+            document.getElementById('result-price-orig').textContent = `$ ${p.origPrice}`;
+
+            const memberRow = document.getElementById('member-price-row');
+            if (p.memberPrice !== null) {
+                memberRow.style.display = 'flex';
+                document.getElementById('result-price-mem').textContent = `$ ${p.memberPrice}`;
+            } else {
+                memberRow.style.display = 'none';
+            }
+
+            showScreen('result');
+        }
+
+        // 複製結果文字到剪貼簿 (相容 iframe)
+        function copyResult() {
+            if (!currentRecommendedProduct) return;
+            const text = `我在地瓜伴手禮配對遊戲抽到了「${currentRecommendedProduct.name}」(${currentRecommendedProduct.tagline})！`;
+            const tempInput = document.createElement('textarea');
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast(`已複製：${currentRecommendedProduct.name}`);
+            } catch (err) {
+                showToast('複製成功！快去選購吧');
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        // 綁定事件
+        btnStart.addEventListener('click', initGame);
+        btnRestart.addEventListener('click', initGame);
+        btnCopyResult.addEventListener('click', copyResult);
+
+        /* =========================================
+           Google 試算表 (GAS) 表單送出邏輯
+           ========================================= */
+        // 【請替換為您部署後的 GAS 網頁應用程式網址】
+        const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyUinp8896AGLEMaHDiN_yl9mkdhp98X7nO0mOlJxAjCardmO-Em-IEaCK-hv8uD1IBrw/exec';
+
+        leadForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const nameInput = document.getElementById('user-name').value.trim();
+            const contactInput = document.getElementById('user-contact').value.trim();
+
+            if (!nameInput || !contactInput || !currentRecommendedProduct) {
+                showToast('請完整填寫姓名與聯絡方式喔！');
+                return;
+            }
+
+            // 檢查是否尚未替換預設網址
+            if (GAS_WEB_APP_URL.includes('YOUR_SCRIPT_ID')) {
+                showToast('請先在程式碼中填入您的 GAS 部署網址！');
+                return;
+            }
+
+            btnSubmitForm.disabled = true;
+            btnSubmitForm.textContent = '資料傳送中...';
+
+            // 準備與 GAS 欄位對應的資料物件
+            const payload = {
+                name: nameInput,
+                contact: contactInput,
+                productName: currentRecommendedProduct.name,
+                origPrice: currentRecommendedProduct.origPrice,
+                memberPrice: currentRecommendedProduct.memberPrice
+            };
+
+            try {
+                // 使用 mode: 'no-cors' 與 text/plain 避開瀏覽器 CORS 預檢請求錯誤
+                await fetch(GAS_WEB_APP_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: {
+                        'Content-Type': 'text/plain;charset=utf-8'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                showToast('✅ 登記成功！已為您送出資料');
+                leadForm.reset();
+            } catch (error) {
+                console.error('送出失敗:', error);
+                showToast('❌ 送出時發生錯誤，請稍後再試');
+            } finally {
+                btnSubmitForm.disabled = false;
+                btnSubmitForm.textContent = '送出訂購至金山薯童謠';
+            }
+        });
+    </script>
+</body>
+</html>
