@@ -1,1578 +1,1039 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>北醫午餐命運大轉盤</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>會計室｜整合查詢引擎（六合一）</title>
+  <!-- 輕量 PWA 與行動裝置主題設定 -->
+  <meta name="theme-color" content="#A69B7C">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="會計室查詢">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS (xlsx 0.20.1) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
+    /* 莫蘭迪色系全域設計變數 */
     :root {
-      --bg-cream: #FAF6F0;
-      --bg-card: #FFFFFF;
-      --text-main: #4A443F;
-      --text-muted: #847B73;
-      --border-soft: #E6DDD3;
-      --morandi-green: #8FA89B;
-      --morandi-green-dark: #6D8779;
-      --warm-apricot: #E2A986;
-      --warm-apricot-dark: #C98B66;
-      --morandi-blue: #9EB2C0;
-      --morandi-pink: #D9B3B0;
-      --morandi-purple: #B9AEC4;
-      --radius-lg: 24px;
-      --radius-md: 16px;
-      --radius-pill: 999px;
-      --shadow-card: 0 12px 32px rgba(74, 68, 63, 0.08);
-      --shadow-btn: 0 6px 16px rgba(143, 168, 155, 0.35);
+      --morandi-bg: #F6F4F0;
+      --morandi-text: #4A4540;
+      --morandi-sage: #7A9086;      /* 鼠尾草綠 - 固定資產 */
+      --morandi-blue: #7B96AB;      /* 霧霾藍 - 國外日支 */
+      --morandi-oat: #B59A7E;       /* 燕麥金 - 查準規定 */
+      --morandi-mauve: #96869E;     /* 煙燻藕紫 - 116 預算手冊 */
+      --morandi-rose: #B08D8A;      /* 暖豆沙 - 每月關帳時程 / 連假停排 */
+      --morandi-olive: #A69B7C;     /* 橄欖茶 - 輪班／值日表 */
     }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
+    html, body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: var(--morandi-bg);
+      color: var(--morandi-text);
+      -webkit-tap-highlight-color: transparent;
     }
-
-    body {
-      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
-      background-color: var(--bg-cream);
-      background-image:
-        radial-gradient(#EAE0D5 1px, transparent 1px),
-        radial-gradient(#EAE0D5 1px, transparent 1px);
-      background-size: 28px 28px;
-      background-position: 0 0, 14px 14px;
-      color: var(--text-main);
-      min-height: 100vh;
-      padding: 24px 16px 48px;
-      line-height: 1.5;
+    /* 手機版 iOS 防自動放大 */
+    @media (max-width: 640px) {
+      input, select, textarea { font-size: 16px !important; }
     }
-
-    .container {
-      max-width: 1040px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-    }
-
-    /* 頁首 */
-    header {
-      text-align: center;
-      padding: 8px 12px 4px;
-    }
-
-    .badge {
-      display: inline-block;
-      background-color: #EFE9E0;
-      color: var(--morandi-green-dark);
-      font-size: 0.85rem;
-      font-weight: 700;
-      padding: 5px 14px;
-      border-radius: var(--radius-pill);
-      margin-bottom: 10px;
-      letter-spacing: 0.04em;
-    }
-
-    header h1 {
-      font-size: clamp(1.7rem, 4vw, 2.3rem);
-      font-weight: 800;
-      color: var(--text-main);
-      margin-bottom: 6px;
-    }
-
-    header p {
-      color: var(--text-muted);
-      font-size: 0.96rem;
-    }
-
-    /* 共用卡片與按鈕 */
-    .card {
-      background-color: var(--bg-card);
-      border-radius: var(--radius-lg);
-      padding: 24px;
-      box-shadow: var(--shadow-card);
-      border: 1px solid rgba(230, 221, 211, 0.7);
-    }
-
-    button {
-      font-family: inherit;
-      cursor: pointer;
-      border: none;
-      transition: all 0.2s ease;
-    }
-
-    button:active {
-      transform: scale(0.97);
-    }
-
-    .btn-primary {
-      background: linear-gradient(135deg, var(--morandi-green) 0%, var(--morandi-green-dark) 100%);
-      color: #FFFFFF;
-      font-size: 1rem;
-      font-weight: 700;
-      padding: 12px 26px;
-      border-radius: var(--radius-pill);
-      box-shadow: var(--shadow-btn);
-    }
-
-    .btn-primary:hover {
-      filter: brightness(1.05);
-      transform: translateY(-2px);
-    }
-
-    .btn-primary:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-      transform: none;
-    }
-
-    .btn-secondary {
-      background-color: #EFE9E0;
-      color: var(--text-main);
-      font-size: 0.92rem;
-      font-weight: 600;
-      padding: 10px 18px;
-      border-radius: var(--radius-pill);
-    }
-
-    .btn-secondary:hover {
-      background-color: #E5DDD1;
-    }
-
-    /* 步驟進度條 */
-    .stepper {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      margin: 4px 0 8px;
-      flex-wrap: wrap;
-    }
-
-    .step-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 18px;
-      border-radius: var(--radius-pill);
-      background-color: #EFE9E0;
-      color: var(--text-muted);
-      font-size: 0.9rem;
-      font-weight: 600;
-      transition: all 0.25s ease;
-    }
-
-    .step-item.active {
-      background-color: var(--morandi-green);
-      color: #FFFFFF;
-      box-shadow: var(--shadow-btn);
-    }
-
-    .step-item.done {
-      background-color: #DCE5DF;
-      color: var(--morandi-green-dark);
-      cursor: pointer;
-    }
-
-    .step-num {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      background-color: rgba(255, 255, 255, 0.35);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.8rem;
-      font-weight: 700;
-    }
-
-    .step-divider {
-      width: 28px;
-      height: 2px;
-      background-color: var(--border-soft);
-      border-radius: 2px;
-    }
-
-    .step-view {
-      display: none;
-      flex-direction: column;
-      gap: 20px;
-      animation: fadeSlideIn 0.35s ease;
-    }
-
-    .step-view.active {
-      display: flex;
-    }
-
-    @keyframes fadeSlideIn {
-      from {
-        opacity: 0;
-        transform: translateY(10px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    /* 步驟一：飢餓度互動區塊 */
-    .hunger-card {
-      text-align: center;
-      padding: 32px 26px;
-    }
-
-    .hunger-title {
-      font-size: 1.35rem;
-      font-weight: 700;
-      margin-bottom: 6px;
-    }
-
-    .hunger-subtitle {
-      color: var(--text-muted);
-      font-size: 0.95rem;
-      margin-bottom: 24px;
-    }
-
-    .slider-box {
-      max-width: 520px;
-      margin: 0 auto 28px;
-      background-color: #FAF6F0;
-      padding: 20px 24px 18px;
-      border-radius: 20px;
-      border: 1px solid var(--border-soft);
-    }
-
-    .slider-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-      font-weight: 700;
-      font-size: 0.96rem;
-    }
-
-    .slider-badge {
-      background-color: var(--warm-apricot);
-      color: #FFFFFF;
-      padding: 4px 14px;
-      border-radius: var(--radius-pill);
-      font-size: 0.88rem;
-    }
-
-    .hunger-range {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 12px;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #D8E2DC 0%, #E8B89A 55%, #D69E7C 100%);
-      outline: none;
-      cursor: pointer;
-    }
-
-    .hunger-range::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: #FFFFFF;
-      border: 4px solid var(--morandi-green-dark);
-      box-shadow: 0 3px 10px rgba(74, 68, 63, 0.25);
-      cursor: pointer;
-      transition: transform 0.15s ease;
-    }
-
-    .hunger-range::-webkit-slider-thumb:hover {
-      transform: scale(1.12);
-    }
-
-    .slider-ticks {
-      display: flex;
-      justify-content: space-between;
-      margin-top: 10px;
-      font-size: 0.8rem;
-      color: var(--text-muted);
-    }
-
-    .hunger-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
-      margin-bottom: 26px;
-      text-align: left;
-    }
-
-    .hunger-option {
-      background-color: #FCFBF9;
-      border: 2px solid var(--border-soft);
-      border-radius: 20px;
-      padding: 20px 18px;
-      cursor: pointer;
-      transition: all 0.25s ease;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .hunger-option:hover {
-      transform: translateY(-3px);
-      border-color: var(--warm-apricot);
-      box-shadow: 0 8px 20px rgba(74, 68, 63, 0.08);
-    }
-
-    .hunger-option.selected {
-      background-color: #F4F7F5;
-      border-color: var(--morandi-green);
-      box-shadow: 0 8px 22px rgba(143, 168, 155, 0.22);
-    }
-
-    .hunger-option-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .hunger-emoji {
-      font-size: 2.1rem;
-    }
-
-    .hunger-level-tag {
-      font-size: 0.78rem;
-      padding: 3px 10px;
-      border-radius: var(--radius-pill);
-      background-color: #EFE9E0;
-      color: var(--text-muted);
-      font-weight: 700;
-    }
-
-    .hunger-option.selected .hunger-level-tag {
-      background-color: var(--morandi-green);
-      color: #FFFFFF;
-    }
-
-    .hunger-option h3 {
-      font-size: 1.05rem;
-      font-weight: 700;
-      color: var(--text-main);
-    }
-
-    .hunger-desc {
-      font-size: 0.86rem;
-      color: var(--text-muted);
-      line-height: 1.45;
-    }
-
-    .hunger-preview-list {
-      margin-top: auto;
-      padding-top: 10px;
-      border-top: 1px dashed var(--border-soft);
-      font-size: 0.8rem;
-      color: var(--morandi-green-dark);
-      font-weight: 600;
-    }
-
-    .hunger-actions {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 12px;
-      align-items: center;
-    }
-
-    /* 步驟二：轉盤區 */
-    .step2-topbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .filter-bar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-    }
-
-    .filter-btn {
+    /* 分頁列橫向滑動並隱藏捲軸 */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .touch-table { -webkit-overflow-scrolling: touch; }
+    .morandi-card {
       background-color: #FFFFFF;
-      color: var(--text-muted);
-      border: 1.5px solid var(--border-soft);
-      padding: 8px 16px;
-      border-radius: var(--radius-pill);
-      font-size: 0.88rem;
-      font-weight: 600;
+      border: 1px solid #EAE5DD;
+      box-shadow: 0 4px 20px -4px rgba(74, 69, 64, 0.05);
     }
-
-    .filter-btn:hover {
-      border-color: var(--morandi-green);
-      color: var(--text-main);
-    }
-
-    .filter-btn.active {
-      background-color: var(--warm-apricot);
-      color: #FFFFFF;
-      border-color: var(--warm-apricot);
-      box-shadow: 0 4px 12px rgba(226, 169, 134, 0.35);
-    }
-
-    .main-grid {
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 20px;
-      align-items: start;
-    }
-
-    .wheel-card {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 20px;
-      padding: 28px 20px;
-    }
-
-    .wheel-wrapper {
-      position: relative;
-      width: 100%;
-      max-width: 400px;
-      aspect-ratio: 1 / 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .wheel-pointer {
-      position: absolute;
-      top: -14px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 0;
-      height: 0;
-      border-left: 16px solid transparent;
-      border-right: 16px solid transparent;
-      border-top: 30px solid var(--warm-apricot-dark);
-      filter: drop-shadow(0 4px 6px rgba(74, 68, 63, 0.25));
-      z-index: 10;
-      transform-origin: top center;
-    }
-
-    .wheel-pointer.tick {
-      animation: pointerTick 0.12s ease;
-    }
-
-    @keyframes pointerTick {
-      0% { transform: translateX(-50%) rotate(0deg); }
-      50% { transform: translateX(-50%) rotate(-14deg); }
-      100% { transform: translateX(-50%) rotate(0deg); }
-    }
-
-    #wheelCanvas {
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
-      box-shadow: 0 12px 30px rgba(74, 68, 63, 0.14);
-      background-color: #FFFFFF;
-    }
-
-    .wheel-center-btn {
-      position: absolute;
-      width: 72px;
-      height: 72px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #FFFFFF 0%, #F4EFE8 100%);
-      border: 4px solid var(--morandi-green);
-      box-shadow: 0 6px 18px rgba(74, 68, 63, 0.18);
-      font-weight: 800;
-      color: var(--morandi-green-dark);
-      font-size: 0.95rem;
-      z-index: 5;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .wheel-center-btn:hover {
-      transform: scale(1.06);
-    }
-
-    .wheel-controls {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      align-items: center;
-      gap: 12px;
-      width: 100%;
-    }
-
-    .sound-toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.88rem;
-      color: var(--text-muted);
-      cursor: pointer;
-      user-select: none;
-      padding: 8px 14px;
-      border-radius: var(--radius-pill);
-      background-color: #FAF6F0;
-      border: 1px solid var(--border-soft);
-    }
-
-    /* 清單管理區 */
-    .panel-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 14px;
-      gap: 8px;
-    }
-
-    .panel-header h2 {
-      font-size: 1.1rem;
-      font-weight: 700;
-    }
-
-    .count-badge {
-      background-color: #EFE9E0;
-      color: var(--text-muted);
-      font-size: 0.8rem;
-      font-weight: 700;
-      padding: 3px 10px;
-      border-radius: var(--radius-pill);
-    }
-
-    .add-form {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-bottom: 16px;
-      background-color: #FAF6F0;
-      padding: 14px;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--border-soft);
-    }
-
-    .add-form input,
-    .add-form select {
-      font-family: inherit;
-      font-size: 0.9rem;
-      padding: 9px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border-soft);
-      background-color: #FFFFFF;
-      color: var(--text-main);
-      outline: none;
-    }
-
-    .add-form input:focus,
-    .add-form select:focus {
-      border-color: var(--morandi-green);
-    }
-
-    .input-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr auto;
-      gap: 8px;
-    }
-
-    .btn-add {
-      background-color: var(--morandi-green);
-      color: #FFFFFF;
-      font-weight: 700;
-      padding: 9px 14px;
-      border-radius: 10px;
-      font-size: 0.88rem;
-      white-space: nowrap;
-    }
-
-    .btn-add:hover {
-      background-color: var(--morandi-green-dark);
-    }
-
-    .shop-list {
-      list-style: none;
-      max-height: 330px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding-right: 4px;
-    }
-
-    .shop-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 12px;
-      background-color: #FCFBF9;
-      border: 1px solid var(--border-soft);
-      border-radius: 12px;
-      gap: 10px;
-    }
-
-    .shop-info {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-
-    .color-dot {
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-
-    .shop-text {
-      min-width: 0;
-    }
-
-    .shop-name {
-      font-size: 0.94rem;
-      font-weight: 700;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .shop-sub {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-    }
-
-    .btn-remove {
-      background-color: transparent;
-      color: #B4A89E;
-      font-size: 1.2rem;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .btn-remove:hover {
-      background-color: #F4E6E4;
-      color: #B96C65;
-    }
-
-    .list-footer {
-      margin-top: 12px;
-      display: flex;
-      justify-content: flex-end;
-    }
-
-    .btn-text {
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 0.85rem;
-      text-decoration: underline;
-      padding: 4px 6px;
-    }
-
-    .btn-text:hover {
-      color: var(--text-main);
-    }
-
-    /* 抽籤紀錄區 */
-    .history-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .history-chip {
-      background-color: #FAF6F0;
-      border: 1px solid var(--border-soft);
-      border-radius: var(--radius-pill);
-      padding: 6px 14px;
-      font-size: 0.86rem;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .history-chip.decided {
-      background-color: #E7F0EA;
-      border-color: var(--morandi-green);
-      color: var(--morandi-green-dark);
-      font-weight: 700;
-    }
-
-    .history-time {
-      font-size: 0.76rem;
-      color: var(--text-muted);
-    }
-
-    /* 結果彈窗 */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background-color: rgba(74, 68, 63, 0.45);
-      backdrop-filter: blur(4px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 100;
-    }
-
-    .modal-backdrop.show {
-      display: flex;
-    }
-
-    .modal-card {
-      background-color: #FFFFFF;
-      border-radius: var(--radius-lg);
-      padding: 32px 26px 26px;
-      max-width: 420px;
-      width: 100%;
-      text-align: center;
-      box-shadow: 0 20px 50px rgba(74, 68, 63, 0.25);
-      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    @keyframes popIn {
-      from { transform: scale(0.88); opacity: 0; }
-      to { transform: scale(1); opacity: 1; }
-    }
-
-    .modal-emoji {
-      font-size: 3.4rem;
-      margin-bottom: 8px;
-    }
-
-    .modal-label {
-      font-size: 0.88rem;
-      color: var(--text-muted);
-      margin-bottom: 4px;
-    }
-
-    .modal-shop-name {
-      font-size: 1.75rem;
-      font-weight: 800;
-      color: var(--morandi-green-dark);
-      margin-bottom: 6px;
-    }
-
-    .modal-shop-tag {
-      display: inline-block;
-      background-color: #EFE9E0;
-      color: var(--text-main);
-      font-size: 0.85rem;
-      padding: 4px 14px;
-      border-radius: var(--radius-pill);
-      margin-bottom: 16px;
-    }
-
-    .modal-tip {
-      background-color: #FAF6F0;
-      border-radius: 14px;
-      padding: 12px 14px;
-      font-size: 0.88rem;
-      color: var(--text-muted);
-      margin-bottom: 22px;
-      line-height: 1.5;
-    }
-
-    .modal-actions {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 10px;
-    }
-
-    /* 提示訊息 Toast */
-    .toast {
-      position: fixed;
-      bottom: 24px;
-      left: 50%;
-      transform: translateX(-50%) translateY(80px);
-      background-color: #4A443F;
-      color: #FFFFFF;
-      padding: 10px 20px;
-      border-radius: var(--radius-pill);
-      font-size: 0.9rem;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
-      opacity: 0;
-      transition: all 0.3s ease;
-      z-index: 200;
-      pointer-events: none;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    @media (max-width: 860px) {
-      .main-grid {
-        grid-template-columns: 1fr;
-      }
-      .hunger-grid {
-        grid-template-columns: 1fr;
-      }
-      .wheel-wrapper {
-        max-width: 340px;
-      }
-      .input-row {
-        grid-template-columns: 1fr 1fr;
-      }
-      .btn-add {
-        grid-column: span 2;
-      }
+    .morandi-card:hover {
+      box-shadow: 0 8px 24px -6px rgba(74, 69, 64, 0.09);
     }
   </style>
 </head>
-<body>
-  <div class="container">
-    <!-- 頁首 -->
-    <header>
-      <div class="badge">臺北醫學大學 / 吳興街商圈</div>
-      <h1>北醫午餐命運大轉盤</h1>
-      <p>先測測今天的飢餓程度，再讓轉盤溫柔幫你決定今天中午吃什麼</p>
-    </header>
+<body class="min-h-screen flex flex-col">
 
-    <!-- 步驟進度條 -->
-    <div class="stepper" aria-label="遊戲步驟進度">
-      <div class="step-item active" id="stepIndicator1">
-        <span class="step-num">1</span>
-        <span>測測飢餓度</span>
+  <!-- 頂部導覽列 -->
+  <header class="bg-white/95 backdrop-blur border-b border-[#E8E2D9] sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+      <div class="flex items-center gap-3">
+        <div id="headerIconBox" class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#A69B7C] flex items-center justify-center shadow-sm transition-colors duration-300 shrink-0">
+          <!-- 可愛小便當 SVG 圖示 -->
+          <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 36 36" fill="none">
+            <rect x="6" y="11" width="24" height="17" rx="6" fill="#FFFDF9" stroke="#6E654B" stroke-width="1.8"/>
+            <path d="M12 11V9.5C12 8.1 13.1 7 14.5 7H21.5C22.9 7 24 8.1 24 9.5V11" stroke="#FFFDF9" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="13.5" cy="19.5" r="3.4" fill="#DFA2A2"/>
+            <circle cx="22.5" cy="19.5" r="3.4" fill="#9EB8A6"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-xl font-bold text-[#4A4540] tracking-tight truncate">會計室｜整合查詢引擎（六合一）</h1>
+          <p class="text-[11px] sm:text-xs text-[#8C837A] truncate">固定資產 · 國外日支 · 查準規定 · 116預算手冊 · 每月關帳 · 輪班／值日表</p>
+        </div>
       </div>
-      <div class="step-divider"></div>
-      <div class="step-item" id="stepIndicator2">
-        <span class="step-num">2</span>
-        <span>轉盤決定吃什麼</span>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="dataSourceBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[#F4F1EA] text-[#6E644C] border border-[#E2DAC7] transition-colors">
+          <span class="w-2 h-2 rounded-full bg-[#A69B7C]"></span>輪班／值日表
+        </span>
+        <button id="toggleImportBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[38px] rounded-xl text-xs font-medium text-[#6B635B] hover:text-[#4A4540] hover:bg-[#F3EFEA] border border-[#E2DBD1] transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+          </svg>
+          資料維護
+        </button>
       </div>
     </div>
 
-    <!-- 步驟一：飢餓程度選擇 -->
-    <section class="step-view active" id="step1View">
-      <div class="card hunger-card">
-        <h2 class="hunger-title">你現在肚子有多餓呢？</h2>
-        <p class="hunger-subtitle">拖曳能量條或直接點擊卡片，我們會幫你篩選出最適合的餐點</p>
+    <!-- 置頂極簡關帳倒數條 -->
+    <div id="closingBanner" class="border-t border-[#EAE5DD] px-4 py-2 text-xs sm:text-sm flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 transition-colors bg-[#EFF3F1] text-[#4D5E56]">
+      <span>正在計算下次關帳時間...</span>
+    </div>
 
-        <div class="slider-box">
-          <div class="slider-header">
-            <span>飢餓能量指數</span>
-            <span class="slider-badge" id="sliderBadgeText">3 分・正常餓</span>
-          </div>
-          <input type="range" min="1" max="5" step="1" value="3" class="hunger-range" id="hungerSlider" aria-label="選擇飢餓程度 1 到 5 分" />
-          <div class="slider-ticks">
-            <span>1 微餓</span>
-            <span>2 輕食</span>
-            <span>3 剛好</span>
-            <span>4 偏餓</span>
-            <span>5 爆食</span>
-          </div>
+    <!-- 六大分頁切換列（手機支援橫向無捲軸滑動，觸控高度 >= 44px） -->
+    <nav class="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 flex flex-nowrap gap-1 border-t border-[#EFECE6] overflow-x-auto no-scrollbar">
+      <button id="tabAssetBtn" data-tab="asset" type="button" class="tab-btn whitespace-nowrap shrink-0 min-h-[44px] px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-[#8C837A] transition cursor-pointer flex items-center gap-1.5">固定資產科目</button>
+      <button id="tabPerDiemBtn" data-tab="perdiem" type="button" class="tab-btn whitespace-nowrap shrink-0 min-h-[44px] px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-[#8C837A] transition cursor-pointer flex items-center gap-1.5">國外日支數額</button>
+      <button id="tabTaxBtn" data-tab="tax" type="button" class="tab-btn whitespace-nowrap shrink-0 min-h-[44px] px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-[#8C837A] transition cursor-pointer flex items-center gap-1.5">查準規定</button>
+      <button id="tabBudgetBtn" data-tab="budget" type="button" class="tab-btn whitespace-nowrap shrink-0 min-h-[44px] px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-[#8C837A] transition cursor-pointer flex items-center gap-1.5">116 預算手冊</button>
+      <button id="tabClosingBtn" data-tab="closing" type="button" class="tab-btn whitespace-nowrap shrink-0 min-h-[44px] px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-[#8C837A] transition cursor-pointer flex items-center gap-1.5">每月關帳時程</button>
+      <button id="tabRosterBtn" data-tab="roster" type="button" class="tab-btn whitespace-nowrap shrink-0 min-h-[44px] px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-[#8C8164] text-[#5F5640] bg-[#F4F1EA] transition cursor-pointer flex items-center gap-1.5">輪班／值日表</button>
+    </nav>
+  </header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5">
+
+    <!-- 可折疊資料維護面板 -->
+    <section id="importPanel" class="morandi-card rounded-3xl p-4 sm:p-5 hidden space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-[#4A4540]">資料維護（備份／還原／發布更新版 HTML）</h2>
+          <p class="text-xs text-[#8C837A] mt-0.5">所有資料皆於瀏覽器本機儲存與處理，不會上傳至任何外部伺服器。</p>
         </div>
-
-        <div class="hunger-grid">
-          <div class="hunger-option" data-hunger="light" role="button" tabindex="0">
-            <div class="hunger-option-top">
-              <span class="hunger-emoji">😋</span>
-              <span class="hunger-level-tag">1~2 分</span>
-            </div>
-            <h3>微餓 / 輕食解饞</h3>
-            <p class="hunger-desc">適合吃點輕巧的、不給胃太大負擔。</p>
-            <div class="hunger-preview-list">威美早餐、米糕、豆花、涼麵、小熊鬆餅</div>
-          </div>
-
-          <div class="hunger-option selected" data-hunger="normal" role="button" tabindex="0">
-            <div class="hunger-option-top">
-              <span class="hunger-emoji">😊</span>
-              <span class="hunger-level-tag">3~4 分</span>
-            </div>
-            <h3>正常餓 / 剛剛好</h3>
-            <p class="hunger-desc">標準午餐份量，吃得滿足又舒服。</p>
-            <div class="hunger-preview-list">鬍鬚張魯肉飯、燒肉飯、鍋燒麵、潮味覺、八方雲集、貴貴水餃</div>
-          </div>
-
-          <div class="hunger-option" data-hunger="heavy" role="button" tabindex="0">
-            <div class="hunger-option-top">
-              <span class="hunger-emoji">🤤</span>
-              <span class="hunger-level-tag">5 分</span>
-            </div>
-            <h3>超級餓 / 爆食模式</h3>
-            <p class="hunger-desc">需要大份量與重口味補充能量！</p>
-            <div class="hunger-preview-list">打拋豬飯、椒麻雞飯、自助餐、焗烤義大利麵</div>
-          </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="backupJsonBtn" type="button" class="text-xs font-semibold px-3.5 py-2 min-h-[38px] rounded-xl border border-[#D8D0C5] bg-white hover:bg-[#F6F4F0] text-[#5E5750] cursor-pointer">備份 JSON</button>
+          <label class="inline-flex items-center text-xs font-semibold px-3.5 py-2 min-h-[38px] rounded-xl border border-[#D8D0C5] bg-white hover:bg-[#F6F4F0] text-[#5E5750] cursor-pointer">
+            還原 JSON
+            <input id="restoreJsonInput" type="file" accept=".json" class="hidden">
+          </label>
+          <button id="clearStorageBtn" type="button" class="text-xs font-semibold text-[#A85C5C] hover:bg-[#F9EFEF] px-3.5 py-2 min-h-[38px] rounded-xl border border-[#E6CACA] cursor-pointer">重設內建資料</button>
         </div>
+      </div>
 
-        <div class="hunger-actions">
-          <button class="btn-primary" id="goToWheelBtn">進入轉盤決定！</button>
-          <button class="btn-secondary" id="skipHungerBtn">不管啦！全部 15 家都放進去</button>
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#F6F4F0] border border-[#E8E2D9]">
+        <div class="text-xs text-[#5E5750] leading-relaxed">
+          <strong class="font-semibold">發布給全院同仁更新：</strong>
+          下載已打包六份最新資料與更新時間的新版 HTML，覆蓋共用資料夾中的舊檔案即可生效。
         </div>
+        <button id="exportHtmlBtn" type="button" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl text-xs font-semibold bg-[#5A534D] hover:bg-[#4A4540] text-white shadow-sm transition cursor-pointer shrink-0">
+          下載更新版 HTML
+        </button>
       </div>
     </section>
 
-    <!-- 步驟二：命運大轉盤 -->
-    <div class="step-view" id="step2View">
-      <div class="step2-topbar">
-        <button class="btn-secondary" id="backToStep1Btn">← 重新選擇飢餓度</button>
-        <nav class="filter-bar" aria-label="飢餓度篩選">
-          <button class="filter-btn" data-filter="light">😋 微餓輕食</button>
-          <button class="filter-btn" data-filter="normal">😊 正常剛好</button>
-          <button class="filter-btn" data-filter="heavy">🤤 超級餓爆食</button>
-          <button class="filter-btn active" data-filter="all">全部美食</button>
-        </nav>
-      </div>
+    <!-- =================================================================== -->
+    <!-- 分頁 1：固定資產科目查詢（鼠尾草綠 #7A9086） -->
+    <!-- =================================================================== -->
+    <div id="assetView" class="space-y-5 hidden">
+      <section class="bg-gradient-to-br from-[#7A9086] to-[#5E736A] rounded-3xl p-5 sm:p-8 text-white shadow-sm">
+        <div class="max-w-2xl mx-auto text-center">
+          <h2 class="text-xl sm:text-2xl font-bold mb-1">固定資產科目查詢</h2>
+          <p class="text-xs text-[#E3ECE7] mb-4">輸入品名、型號、廠商或會計科目關鍵字即時檢索</p>
+          <input id="assetSearchInput" type="text" placeholder="例如：烤燈、遠紅外線、心電圖..." class="w-full px-5 py-3.5 rounded-2xl text-[#4A4540] bg-white placeholder-[#A8A097] text-sm sm:text-base shadow-md focus:outline-none">
+        </div>
+      </section>
+      <section class="morandi-card rounded-3xl overflow-hidden">
+        <div class="overflow-x-auto touch-table">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-[#EFF3F1] border-b border-[#E0E7E3] text-xs font-semibold text-[#4D5E56]">
+                <th class="py-3.5 px-4 whitespace-nowrap w-36">會計科目</th>
+                <th class="py-3.5 px-4 min-w-[200px]">品名（含規格）</th>
+                <th class="py-3.5 px-4 min-w-[160px]">廠商</th>
+              </tr>
+            </thead>
+            <tbody id="assetResultsBody" class="divide-y divide-[#F0ECE6] text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
 
-      <!-- 主要區塊：轉盤 + 清單管理 -->
-      <div class="main-grid">
-        <section class="card wheel-card">
-          <div class="wheel-wrapper">
-            <div class="wheel-pointer" id="wheelPointer"></div>
-            <canvas id="wheelCanvas" width="440" height="440"></canvas>
-            <button class="wheel-center-btn" id="centerSpinBtn" aria-label="開始旋轉轉盤">GO!</button>
+    <!-- =================================================================== -->
+    <!-- 分頁 2：國外旅費日支數額查詢（霧霾藍 #7B96AB） -->
+    <!-- =================================================================== -->
+    <div id="perDiemView" class="space-y-5 hidden">
+      <section class="bg-gradient-to-br from-[#7B96AB] to-[#5F798D] rounded-3xl p-5 sm:p-8 text-white shadow-sm">
+        <div class="max-w-2xl mx-auto text-center">
+          <h2 class="text-xl sm:text-2xl font-bold mb-1">國外旅費日支數額（115 vs 116）</h2>
+          <p class="text-xs text-[#E3ECF2] mb-4">單位：美元（USD）｜116 年 1 月 1 日生效</p>
+          <input id="pdSearchInput" type="text" placeholder="輸入國家或城市（中/英文），例如：東京、首爾、紐約..." class="w-full px-5 py-3.5 rounded-2xl text-[#4A4540] bg-white placeholder-[#A8A097] text-sm sm:text-base shadow-md focus:outline-none">
+        </div>
+      </section>
+      <section class="morandi-card rounded-3xl overflow-hidden">
+        <div class="overflow-x-auto touch-table">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-[#EFF3F6] border-b border-[#DEE6EB] text-xs font-semibold text-[#4B6070]">
+                <th class="py-3.5 px-4 whitespace-nowrap">地區</th>
+                <th class="py-3.5 px-4 min-w-[130px]">國家</th>
+                <th class="py-3.5 px-4 min-w-[160px]">城市</th>
+                <th class="py-3.5 px-4 text-right whitespace-nowrap">115年</th>
+                <th class="py-3.5 px-4 text-right whitespace-nowrap">116年</th>
+                <th class="py-3.5 px-4 text-center whitespace-nowrap">增減</th>
+              </tr>
+            </thead>
+            <tbody id="pdResultsBody" class="divide-y divide-[#F0ECE6] text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 分頁 3：查準規定查詢（燕麥金 #B59A7E） -->
+    <!-- =================================================================== -->
+    <div id="taxView" class="space-y-5 hidden">
+      <section class="bg-gradient-to-br from-[#B59A7E] to-[#947B61] rounded-3xl p-5 sm:p-8 text-white shadow-sm">
+        <div class="max-w-2xl mx-auto text-center">
+          <h2 class="text-xl sm:text-2xl font-bold mb-1">營利事業所得稅查核準則</h2>
+          <p class="text-xs text-[#F4ECE2] mb-4">112 年 12 月 11 日修正｜依條號或關鍵字查詢</p>
+          <input id="taxSearchInput" type="text" placeholder="輸入條號或關鍵字，例如：旅費、八萬元、伙食費、普通收據..." class="w-full px-5 py-3.5 rounded-2xl text-[#4A4540] bg-white placeholder-[#A8A097] text-sm sm:text-base shadow-md focus:outline-none">
+        </div>
+      </section>
+      <section id="taxResultsList" class="space-y-3"></section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 分頁 4：116 預算編製手冊查詢（煙燻藕紫 #96869E） -->
+    <!-- =================================================================== -->
+    <div id="budgetView" class="space-y-5 hidden">
+      <section class="bg-gradient-to-br from-[#96869E] to-[#776880] rounded-3xl p-5 sm:p-8 text-white shadow-sm">
+        <div class="max-w-2xl mx-auto text-center">
+          <h2 class="text-xl sm:text-2xl font-bold mb-1">116 學年度預算編製手冊</h2>
+          <p class="text-xs text-[#EAE2EE] mb-4">科目定義 · 編列單位 · 編製基準快速檢索</p>
+          <input id="budgetSearchInput" type="text" placeholder="搜尋科目代碼、名稱或單位，例如：1305、610506、610519..." class="w-full px-5 py-3.5 rounded-2xl text-[#4A4540] bg-white placeholder-[#A8A097] text-sm sm:text-base shadow-md focus:outline-none">
+        </div>
+      </section>
+      <section id="budgetResultsList" class="space-y-3"></section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 分頁 5：每月關帳時程（暖豆沙 #B08D8A） -->
+    <!-- =================================================================== -->
+    <div id="closingView" class="space-y-5 hidden">
+      <section id="closingHeroCard" class="bg-gradient-to-br from-[#B08D8A] to-[#8E6C69] rounded-3xl p-6 sm:p-8 text-white shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        <div>
+          <span class="inline-flex items-center px-3 py-1 rounded-full bg-white/20 text-xs font-medium mb-3">下一次關帳日</span>
+          <h2 id="closingHeroMonth" class="text-2xl sm:text-3xl font-bold">載入中...</h2>
+          <p id="closingHeroDate" class="text-sm sm:text-base text-[#F7ECEB] mt-1">日期計算中...</p>
+        </div>
+        <div class="flex sm:flex-col items-center sm:items-end gap-3 shrink-0">
+          <div class="bg-white/15 backdrop-blur rounded-2xl px-6 py-3 text-center">
+            <div class="text-xs text-[#F7ECEB]">距離截止還有</div>
+            <div id="closingHeroDays" class="text-3xl sm:text-4xl font-bold font-mono">--</div>
           </div>
-          <div class="wheel-controls">
-            <button class="btn-primary" id="spinBtn">開始命運轉盤</button>
-            <label class="sound-toggle">
-              <input type="checkbox" id="soundToggle" checked />
-              <span>轉盤音效</span>
-            </label>
+          <button id="downloadIcsBtn" type="button" class="px-5 py-2.5 min-h-[42px] rounded-xl bg-white text-[#8E6C69] hover:bg-[#FAF4F3] text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">
+            加入行事曆 (.ics)
+          </button>
+        </div>
+      </section>
+
+      <section>
+        <div class="flex items-center justify-between mb-3 px-1">
+          <h3 class="text-sm font-bold text-[#5E5750]">116 年 2 月～7 月關帳時程一覽（3×2）</h3>
+          <span class="text-xs text-[#8C837A]">共 <strong id="closingCount">6</strong> 個月份</span>
+        </div>
+        <div id="closingGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      </section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 分頁 6：輪班／值日表（橄欖茶 #A69B7C，預設開啟） -->
+    <!-- =================================================================== -->
+    <div id="rosterView" class="space-y-5">
+      <!-- 並排雙焦點主視覺卡 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+        <!-- 左卡：查帳人員午餐訂購 -->
+        <section class="bg-gradient-to-br from-[#A69B7C] to-[#8C8164] rounded-3xl p-5 sm:p-6 text-white shadow-sm flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-xs font-medium">🍱 查帳人員午餐訂購</span>
+              <select id="lunchStatusSelect" class="bg-white/20 text-white text-xs font-semibold rounded-xl px-3 py-1.5 border border-white/25 focus:outline-none cursor-pointer">
+                <option value="尚未訂餐" class="text-[#4A4540]">狀態：尚未訂餐</option>
+                <option value="統計中" class="text-[#4A4540]">狀態：統計中</option>
+                <option value="已訂購完成" class="text-[#4A4540]">狀態：已訂購完成</option>
+              </select>
+            </div>
+            <div class="flex items-end gap-4">
+              <div>
+                <div class="text-xs text-[#F2EFE6]">目前輪值訂購</div>
+                <div id="lunchCurrentName" class="text-3xl sm:text-4xl font-bold mt-0.5">--</div>
+              </div>
+              <div class="pb-1 text-xs sm:text-sm text-[#EFECE2]">
+                下一位：<strong id="lunchNextName" class="font-bold text-white">--</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button id="lunchPrevBtn" type="button" class="px-3.5 py-2.5 min-h-[42px] rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold cursor-pointer">上一位</button>
+            <button id="lunchNextBtn" type="button" class="flex-1 px-4 py-2.5 min-h-[42px] rounded-xl bg-white text-[#6E644C] hover:bg-[#FAF8F3] text-xs sm:text-sm font-bold shadow-sm cursor-pointer">完成並切換下一位</button>
+            <button id="copyLunchMsgBtn" type="button" class="px-3.5 py-2.5 min-h-[42px] rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold cursor-pointer">複製提醒</button>
           </div>
         </section>
 
-        <aside class="card">
-          <div class="panel-header">
-            <h2>目前轉盤清單</h2>
-            <span class="count-badge" id="shopCountBadge">0 家</span>
-          </div>
-
-          <form class="add-form" id="addShopForm">
-            <input type="text" id="newShopName" placeholder="新增想吃的店名（例：吳興街水餃）" maxlength="20" required />
-            <div class="input-row">
-              <select id="newShopHunger" aria-label="選擇飢餓度標籤">
-                <option value="light">微餓輕食</option>
-                <option value="normal" selected>正常剛好</option>
-                <option value="heavy">超級餓爆食</option>
-              </select>
-              <select id="newShopGroup" aria-label="選擇餐點類別">
-                <option value="rice">飯類主食</option>
-                <option value="noodle">麵食・異國</option>
-                <option value="dumpling">水餃・滷味</option>
-                <option value="snack">早點・點心</option>
-              </select>
-              <button type="submit" class="btn-add">＋ 新增</button>
+        <!-- 右卡：每週值日生（遇整週連假停排自動變為暖豆沙色） -->
+        <section id="dutyHeroCard" class="bg-gradient-to-br from-[#88968F] to-[#697871] rounded-3xl p-5 sm:p-6 text-white shadow-sm flex flex-col justify-between gap-4 transition-colors duration-300">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-xs font-medium">🧹 每週值日生</span>
+              <span id="dutyHeroWeekRange" class="text-xs text-[#E8EEEC] font-mono">--</span>
             </div>
-          </form>
-
-          <ul class="shop-list" id="shopList"></ul>
-
-          <div class="list-footer">
-            <button type="button" class="btn-text" id="resetListBtn">還原預設 15 家清單</button>
+            <div class="flex flex-col sm:flex-row sm:items-end gap-2 sm:gap-4">
+              <div>
+                <div id="dutyHeroLabel" class="text-xs text-[#E8EEEC]">本週值日生</div>
+                <div id="dutyCurrentName" class="text-3xl sm:text-4xl font-bold mt-0.5">--</div>
+              </div>
+              <div id="dutyNextInfo" class="pb-1 text-xs sm:text-sm text-[#E0E8E5]">
+                下一上班週：<strong id="dutyNextName" class="font-bold text-white">--</strong>
+              </div>
+            </div>
           </div>
-        </aside>
+
+          <div class="flex flex-wrap gap-2">
+            <button id="dutyPrevWeekBtn" type="button" class="px-3 py-2.5 min-h-[42px] rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold cursor-pointer">上一週</button>
+            <button id="dutyThisWeekBtn" type="button" class="px-3 py-2.5 min-h-[42px] rounded-xl bg-white/20 hover:bg-white/30 text-xs font-semibold cursor-pointer">回到本週</button>
+            <button id="dutyNextWeekBtn" type="button" class="px-3 py-2.5 min-h-[42px] rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold cursor-pointer">下一週</button>
+            <button id="copyMorningMsgBtn" type="button" class="flex-1 px-3.5 py-2.5 min-h-[42px] rounded-xl bg-white text-[#52615A] hover:bg-[#F2F6F4] text-xs font-bold shadow-sm cursor-pointer">複製群組早安</button>
+          </div>
+        </section>
       </div>
 
-      <!-- 抽籤紀錄區 -->
-      <section class="card">
-        <div class="panel-header">
-          <h2>今日抽籤紀錄</h2>
-          <button type="button" class="btn-text" id="clearHistoryBtn">清除紀錄</button>
+      <!-- 查帳午餐 8 張卡片網格 -->
+      <section class="morandi-card rounded-3xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="text-sm sm:text-base font-bold text-[#4A4540]">查帳午餐訂購順序（點擊卡片指定輪值）</h3>
+          <button id="toggleRosterEditBtn" type="button" class="text-xs font-semibold text-[#7A6F54] hover:bg-[#F4F1EA] px-3.5 py-2 min-h-[38px] rounded-xl border border-[#E2DAC7] cursor-pointer">
+            編輯名單 / 連假停排週
+          </button>
         </div>
-        <div class="history-list" id="historyList"></div>
+        <div id="lunchGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+      </section>
+
+      <!-- 可折疊編輯區 -->
+      <section id="rosterEditPanel" class="morandi-card rounded-3xl p-4 sm:p-5 hidden space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-[#5E5750] mb-1.5">查帳午餐訂購順序</label>
+            <textarea id="editLunchInput" rows="3" class="w-full p-3 rounded-2xl border border-[#DCD4C9] text-sm bg-[#FAF8F5]"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#5E5750] mb-1.5">每週值日生順序（基準週 2026-12-21 為宇綾）</label>
+            <textarea id="editDutyInput" rows="3" class="w-full p-3 rounded-2xl border border-[#DCD4C9] text-sm bg-[#FAF8F5]"></textarea>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-[#5E5750] mb-1.5">整週連假停排設定（遇到整週放假不排值日生，順序自動順延下一上班週）</label>
+          <p class="text-[11px] text-[#8C837A] mb-2">格式：週一日期=名稱，每行一筆（例：<code>2027-02-08=農曆春節連假</code>）</p>
+          <textarea id="editSkipWeeksInput" rows="3" class="w-full p-3 rounded-2xl border border-[#DCD4C9] text-sm font-mono bg-[#FAF8F5]"></textarea>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button id="saveRosterEditBtn" type="button" class="px-5 py-2.5 min-h-[42px] rounded-xl bg-[#A69B7C] hover:bg-[#8C8164] text-white text-xs sm:text-sm font-bold cursor-pointer">儲存設定</button>
+        </div>
+      </section>
+
+      <!-- 未來 12 週值日生時程表 -->
+      <section class="morandi-card rounded-3xl p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-[#4A4540]">未來 12 週值日生時程表</h3>
+            <p class="text-xs text-[#8C837A] mt-0.5">遇春節等「整週連假」將自動標示為 <strong class="text-[#9C6662]">停排</strong>，並將輪值順序順延至下一上班週。</p>
+          </div>
+          <span id="swapCountBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#F4F1EA] text-[#6E644C] border border-[#E2DAC7] self-start sm:self-auto">目前調班紀錄：0 筆</span>
+        </div>
+        <div id="dutyScheduleList" class="space-y-2.5"></div>
       </section>
     </div>
-  </div>
 
-  <!-- 結果彈窗 -->
-  <div class="modal-backdrop" id="resultModal" role="dialog" aria-modal="true" aria-labelledby="modalShopName">
-    <div class="modal-card">
-      <div class="modal-emoji" id="modalEmoji">🍽️</div>
-      <div class="modal-label">命運為你選中了</div>
-      <div class="modal-shop-name" id="modalShopName">鬍鬚張魯肉飯</div>
-      <div class="modal-shop-tag" id="modalShopTag">正常剛好 · 飯類主食</div>
-      <div class="modal-tip" id="modalTip">💡 今日午餐小叮嚀</div>
-      <div class="modal-actions">
-        <button class="btn-secondary" id="modalReselectHungerBtn">重選飢餓度</button>
-        <button class="btn-secondary" id="retryBtn">再轉一次</button>
-        <button class="btn-primary" id="confirmBtn">就決定吃這家！</button>
+  </main>
+
+  <!-- 調班／代班彈窗 Modal（手機版底部貼合抽屜，桌面置中） -->
+  <div id="swapModal" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 hidden">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-[#4A4540]">⇄ 值日生調班／代班</h3>
+        <button id="closeSwapModalBtn" type="button" class="text-[#9E958C] hover:text-[#4A4540] text-lg px-2 cursor-pointer">✕</button>
+      </div>
+      <div id="swapSourceInfo" class="p-3 rounded-2xl bg-[#F6F4F0] text-xs sm:text-sm text-[#5E5750]"></div>
+
+      <div class="space-y-3">
+        <div class="flex gap-2">
+          <button id="modeSwapBtn" type="button" class="flex-1 py-2.5 rounded-xl text-xs font-bold border border-[#A69B7C] bg-[#A69B7C] text-white cursor-pointer">兩週互換</button>
+          <button id="modeCoverBtn" type="button" class="flex-1 py-2.5 rounded-xl text-xs font-bold border border-[#DCD4C9] bg-white text-[#6B635B] cursor-pointer">單次代班</button>
+        </div>
+
+        <div id="swapTargetGroup">
+          <label class="block text-xs font-semibold text-[#5E5750] mb-1">選擇要互換的週次（已自動排除停排週）</label>
+          <select id="swapTargetWeekSelect" class="w-full p-2.5 rounded-xl border border-[#DCD4C9] text-sm bg-white"></select>
+        </div>
+
+        <div id="coverTargetGroup" class="hidden">
+          <label class="block text-xs font-semibold text-[#5E5750] mb-1">選擇幫忙代班的同仁</label>
+          <select id="coverPersonSelect" class="w-full p-2.5 rounded-xl border border-[#DCD4C9] text-sm bg-white"></select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-[#5E5750] mb-1">備註原因（選填）</label>
+          <input id="swapNoteInput" type="text" placeholder="例如：特休、公出" class="w-full p-2.5 rounded-xl border border-[#DCD4C9] text-sm">
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-2 pt-2">
+        <button id="confirmSwapBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-[#A69B7C] hover:bg-[#8C8164] text-white text-sm font-bold cursor-pointer min-h-[42px]">確認調班</button>
+        <button id="copySwapNoticeBtn" type="button" class="px-4 py-2.5 rounded-xl bg-[#EFF3F1] text-[#4D5E56] text-xs font-bold cursor-pointer hidden min-h-[42px]">複製通知</button>
       </div>
     </div>
   </div>
 
-  <!-- 提示訊息 -->
-  <div class="toast" id="toast"></div>
+  <footer class="max-w-7xl w-full mx-auto px-4 py-5 text-center text-xs text-[#9E958C] space-y-1">
+    <p>會計室內部整合輔助工具｜實際報支、關帳與輪值仍以室務最新公告為準。</p>
+    <p id="lastUpdatedLabel" class="font-mono">資料最後更新：2026/12/23</p>
+  </footer>
+
+  <!-- Toast 通知訊息 -->
+  <div id="toast" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm z-50 bg-[#4A4540] text-white text-xs sm:text-sm px-4 py-3 rounded-2xl shadow-xl flex items-center justify-center sm:justify-start gap-2 hidden">
+    <span id="toastText"></span>
+  </div>
 
   <script>
-    // =========================
-    // 預設北醫 / 吳興街美食資料 (15 家新版清單 + 飢餓度標籤)
-    // =========================
-    const STORAGE_KEY_SHOPS = "tmu_lunch_wheel_v3_shops";
-    const STORAGE_KEY_HISTORY = "tmu_lunch_wheel_v3_history";
-
-    const DEFAULT_SHOPS = [
-      { id: 1, name: "鬍鬚張魯肉飯", tag: "飯類主食", group: "rice", hunger: "normal", emoji: "🍚" },
-      { id: 2, name: "燒肉飯", tag: "飯類主食", group: "rice", hunger: "normal", emoji: "🥩" },
-      { id: 3, name: "打拋豬飯", tag: "飯類主食", group: "rice", hunger: "heavy", emoji: "🌶️" },
-      { id: 4, name: "椒麻雞飯", tag: "飯類主食", group: "rice", hunger: "heavy", emoji: "🍗" },
-      { id: 5, name: "威美早餐", tag: "早點・點心", group: "snack", hunger: "light", emoji: "🥪" },
-      { id: 6, name: "米糕", tag: "飯類主食", group: "rice", hunger: "light", emoji: "🍙" },
-      { id: 7, name: "鍋燒麵", tag: "麵食・異國", group: "noodle", hunger: "normal", emoji: "🍜" },
-      { id: 8, name: "豆花", tag: "早點・點心", group: "snack", hunger: "light", emoji: "🥣" },
-      { id: 9, name: "自助餐", tag: "飯類主食", group: "rice", hunger: "heavy", emoji: "🍱" },
-      { id: 10, name: "涼麵", tag: "麵食・異國", group: "noodle", hunger: "light", emoji: "🥢" },
-      { id: 11, name: "焗烤義大利麵", tag: "麵食・異國", group: "noodle", hunger: "heavy", emoji: "🍝" },
-      { id: 12, name: "潮味覺", tag: "水餃・滷味", group: "dumpling", hunger: "normal", emoji: "🍢" },
-      { id: 13, name: "八方雲集", tag: "水餃・滷味", group: "dumpling", hunger: "normal", emoji: "🥟" },
-      { id: 14, name: "貴貴水餃", tag: "水餃・滷味", group: "dumpling", hunger: "normal", emoji: "🥟" },
-      { id: 15, name: "小熊鬆餅", tag: "早點・點心", group: "snack", hunger: "light", emoji: "🧇" }
+    // =========================================================================
+    // 1. 內建資料區（下載更新版 HTML 時會自動打包最新狀態）
+    // =========================================================================
+    /*__EMBEDDED_ASSET_START__*/
+    const DEFAULT_ASSET_DATA = [
+      { name: "烤燈(BL-20-A)", subject: "醫療設備", vendor: "吉瑞祥實業有限公司" },
+      { name: "遠紅外線治療儀(TY-101F)", subject: "醫療設備", vendor: "寬譜醫學科技股份有限公司" },
+      { name: "十二頻道電腦心電圖機(BIONET CARDIO7)", subject: "醫療設備", vendor: "尚理儀器股份有限公司" }
     ];
+    /*__EMBEDDED_ASSET_END__*/
 
-    const HUNGER_LABELS = {
-      light: "😋 微餓輕食",
-      normal: "😊 正常剛好",
-      heavy: "🤤 超級餓爆食",
-      all: "全部美食"
+    /*__EMBEDDED_PERDIEM_START__*/
+    const DEFAULT_PERDIEM_DATA = [
+      { region: "亞太地區", country: "日本(Japan)", city: "東京(Tokyo)", rate115: 299, rate116: 300, diff: 1 },
+      { region: "亞太地區", country: "日本(Japan)", city: "大阪(Osaka)", rate115: 246, rate116: 240, diff: -6 },
+      { region: "亞太地區", country: "南韓(Korea)", city: "首爾(Seoul)", rate115: 290, rate116: 293, diff: 3 },
+      { region: "亞太地區", country: "新加坡(Singapore)", city: "新加坡(Singapore)", rate115: 452, rate116: 456, diff: 4 },
+      { region: "歐洲地區", country: "法國(France)", city: "巴黎(Paris)", rate115: 439, rate116: 438, diff: -1 },
+      { region: "北美洲地區", country: "美國(U.S.A.)", city: "紐約市(New York)", rate115: 510, rate116: 590, diff: 80 }
+    ];
+    /*__EMBEDDED_PERDIEM_END__*/
+
+    /*__EMBEDDED_TAX_START__*/
+    const DEFAULT_TAX_DATA = [
+      { article: "第 67 條", title: "普通收據限額", summary: "小規模營利事業普通收據，全年累計不得超過製造及營業費用總額千分之三十。" },
+      { article: "第 74 條", title: "旅費", summary: "國內膳雜費（董事長等700元、一般職員600元）；國外比照中央日支表。" },
+      { article: "第 77-1 條", title: "8 萬元費用化門檻", summary: "耐用年限不及2年，或支出金額不超過新臺幣8萬元者，得列為當年度費用。" },
+      { article: "第 88 條", title: "伙食費", summary: "自112年起每人每月最高新臺幣3,000元免視為員工薪資所得。" }
+    ];
+    /*__EMBEDDED_TAX_END__*/
+
+    /*__EMBEDDED_BUDGET_START__*/
+    const DEFAULT_BUDGET_DATA = [
+      { code: "1305", title: "醫療設備", unit: "各醫療單位及護理單位", summary: "8萬元以上或耐用年限2年以上醫療設備。" },
+      { code: "610106", title: "伙食費", unit: "人力資源室", summary: "員工每月領取之伙食津貼（免稅限額 3,000 元）。" },
+      { code: "610506", title: "旅費（限新北市以外）", unit: "各單位編列交人力資源室統合", summary: "國內外公出差旅費。" },
+      { code: "610519", title: "雜項購置", unit: "各單位（垃圾桶/公佈欄交事務組）", summary: "耐用年限2年以內或價值不及8萬元。" }
+    ];
+    /*__EMBEDDED_BUDGET_END__*/
+
+    /*__EMBEDDED_CLOSING_START__*/
+    const DEFAULT_CLOSING_DATA = [
+      { monthLabel: "116年2月", date: "2027-02-16", rocDate: "116.2.16" },
+      { monthLabel: "116年3月", date: "2027-03-11", rocDate: "116.3.11" },
+      { monthLabel: "116年4月", date: "2027-04-12", rocDate: "116.4.12" },
+      { monthLabel: "116年5月", date: "2027-05-11", rocDate: "116.5.11" },
+      { monthLabel: "116年6月", date: "2027-06-13", rocDate: "116.6.13" },
+      { monthLabel: "116年7月", date: "2027-07-12", rocDate: "116.7.12" }
+    ];
+    /*__EMBEDDED_CLOSING_END__*/
+
+    /*__EMBEDDED_ROSTER_START__*/
+    const DEFAULT_ROSTER_STATE = {
+      lunchRoster: ["雅萱", "芸瑄", "家瑤", "秀英", "淳婷", "宇綾", "鈺樺", "于瑾"],
+      lunchIndex: 0,
+      lunchStatus: "尚未訂餐",
+      dutyRoster: ["秀英", "宇綾", "芸瑄", "淳婷", "家瑤", "雅萱", "鈺樺", "于瑾"],
+      dutyAnchorMonday: "2026-12-21",
+      dutyAnchorIndex: 1, // 宇綾
+      skipWeeks: {
+        "2027-02-08": "農曆春節連假"
+      },
+      dutyOverrides: {}
+    };
+    /*__EMBEDDED_ROSTER_END__*/
+
+    const LAST_UPDATED_STR = "2026/12/23";
+    const LS_KEY = "accounting_hub_v6_final";
+    let state = {
+      asset: [...DEFAULT_ASSET_DATA],
+      perdiem: [...DEFAULT_PERDIEM_DATA],
+      tax: [...DEFAULT_TAX_DATA],
+      budget: [...DEFAULT_BUDGET_DATA],
+      closing: [...DEFAULT_CLOSING_DATA],
+      roster: JSON.parse(JSON.stringify(DEFAULT_ROSTER_STATE))
     };
 
-    const GROUP_LABELS = {
-      rice: "飯類主食",
-      noodle: "麵食・異國",
-      dumpling: "水餃・滷味",
-      snack: "早點・點心"
-    };
+    let activeTab = "roster";
+    let dutyViewOffsetWeeks = 0;
+    let pendingSwapMonday = null;
+    let swapMode = "swap";
 
-    const SLICE_COLORS = [
-      "#8FA89B", "#E8C3A5", "#9EB2C0", "#D9B3B0", "#B9AEC4",
-      "#A7BDB1", "#E2A986", "#B3C3CE", "#E0C0BD", "#C8BECF"
-    ];
-
-    const LUNCH_TIPS = [
-      "記得多喝水，下午上課／上班更有精神！",
-      "如果怕排隊，可以比平時提早 10 分鐘出發喔。",
-      "配上一杯無糖茶，解膩又清爽。",
-      "吃飽後可以繞著校園散步 5 分鐘幫助消化。",
-      "今天辛苦了，好好享受這頓溫暖的午餐吧！"
-    ];
-
-    // 安全存取 localStorage
-    function loadFromStorage(key, fallback) {
-      try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : fallback;
-      } catch (e) {
-        return fallback;
-      }
+    // =========================================================================
+    // 2. 日期與整週連假停排順延演算法
+    // =========================================================================
+    function parseYMD(str) {
+      const [y, m, d] = str.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+    function formatYMD(dt) {
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+    }
+    function formatShortMD(dt) {
+      return `${dt.getMonth() + 1}/${dt.getDate()}`;
+    }
+    function getMondayOf(dt) {
+      const d = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+      const diff = d.getDay() === 0 ? -6 : 1 - d.getDay();
+      d.setDate(d.getDate() + diff);
+      return d;
+    }
+    function addDays(dt, days) {
+      const d = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+      d.setDate(d.getDate() + days);
+      return d;
+    }
+    function weekDiff(mondayA, mondayB) {
+      return Math.round((mondayB.getTime() - mondayA.getTime()) / (7 * 24 * 60 * 60 * 1000));
+    }
+    function getWeekdayZh(dt) {
+      return ["日", "一", "二", "三", "四", "五", "六"][dt.getDay()];
     }
 
-    function saveToStorage(key, value) {
-      try {
-        localStorage.setItem(key, JSON.stringify(value));
-      } catch (e) {
-        // 忽略隱私模式或環境限制
+    /**
+     * 計算指定週一的值日生資訊
+     * 若遇 skipWeeks 中的整週連假，則標記 isSkipped = true 且不計入輪值步數，順序自動順延！
+     */
+    function getDutyInfoForMonday(mondayStr) {
+      const { dutyRoster, dutyAnchorMonday, dutyAnchorIndex, skipWeeks, dutyOverrides } = state.roster;
+      if (skipWeeks && skipWeeks[mondayStr]) {
+        return {
+          mondayStr,
+          isSkipped: true,
+          skipReason: skipWeeks[mondayStr],
+          person: null,
+          origPerson: null,
+          override: null
+        };
       }
+      const anchorDt = parseYMD(dutyAnchorMonday);
+      const targetDt = parseYMD(mondayStr);
+      const diffW = weekDiff(anchorDt, targetDt);
+
+      // 僅累加「非停排週」的上班週步數
+      let workingSteps = 0;
+      if (diffW > 0) {
+        for (let i = 1; i <= diffW; i++) {
+          const checkStr = formatYMD(addDays(anchorDt, i * 7));
+          if (!skipWeeks || !skipWeeks[checkStr]) workingSteps++;
+        }
+      } else if (diffW < 0) {
+        for (let i = -1; i >= diffW; i--) {
+          const checkStr = formatYMD(addDays(anchorDt, i * 7));
+          if (!skipWeeks || !skipWeeks[checkStr]) workingSteps--;
+        }
+      }
+
+      const len = dutyRoster.length;
+      const idx = ((dutyAnchorIndex + workingSteps) % len + len) % len;
+      const origPerson = dutyRoster[idx];
+      const ov = (dutyOverrides && dutyOverrides[mondayStr]) || null;
+
+      return {
+        mondayStr,
+        isSkipped: false,
+        skipReason: null,
+        person: ov ? ov.person : origPerson,
+        origPerson,
+        override: ov
+      };
     }
 
-    // 狀態
-    let shops = loadFromStorage(STORAGE_KEY_SHOPS, DEFAULT_SHOPS.map(s => ({ ...s })));
-    let history = loadFromStorage(STORAGE_KEY_HISTORY, []);
-    let nextId = shops.reduce((max, s) => Math.max(max, s.id || 0), 0) + 1;
-    let currentFilter = "all";
-    let selectedHunger = "normal";
-    let currentAngle = 0; // 弧度
-    let isSpinning = false;
-    let audioCtx = null;
-    let lastTickIndex = -1;
+    /** 取得下一個上班週（自動跳過連假停排週）的值日生 */
+    function getNextWorkingDutyInfo(fromMondayStr) {
+      let cur = parseYMD(fromMondayStr);
+      for (let i = 1; i <= 12; i++) {
+        cur = addDays(cur, 7);
+        const info = getDutyInfoForMonday(formatYMD(cur));
+        if (!info.isSkipped) return info;
+      }
+      return null;
+    }
 
-    // DOM 元素
-    const step1View = document.getElementById("step1View");
-    const step2View = document.getElementById("step2View");
-    const stepIndicator1 = document.getElementById("stepIndicator1");
-    const stepIndicator2 = document.getElementById("stepIndicator2");
-    const hungerSlider = document.getElementById("hungerSlider");
-    const sliderBadgeText = document.getElementById("sliderBadgeText");
-    const hungerOptions = document.querySelectorAll(".hunger-option");
-    const goToWheelBtn = document.getElementById("goToWheelBtn");
-    const skipHungerBtn = document.getElementById("skipHungerBtn");
-    const backToStep1Btn = document.getElementById("backToStep1Btn");
-    const modalReselectHungerBtn = document.getElementById("modalReselectHungerBtn");
-
-    const canvas = document.getElementById("wheelCanvas");
-    const ctx = canvas.getContext("2d");
-    const wheelPointer = document.getElementById("wheelPointer");
-    const spinBtn = document.getElementById("spinBtn");
-    const centerSpinBtn = document.getElementById("centerSpinBtn");
-    const soundToggle = document.getElementById("soundToggle");
-    const filterBtns = document.querySelectorAll(".filter-btn");
-
-    const shopListEl = document.getElementById("shopList");
-    const shopCountBadge = document.getElementById("shopCountBadge");
-    const addShopForm = document.getElementById("addShopForm");
-    const newShopName = document.getElementById("newShopName");
-    const newShopHunger = document.getElementById("newShopHunger");
-    const newShopGroup = document.getElementById("newShopGroup");
-    const resetListBtn = document.getElementById("resetListBtn");
-
-    const historyListEl = document.getElementById("historyList");
-    const clearHistoryBtn = document.getElementById("clearHistoryBtn");
-
-    const resultModal = document.getElementById("resultModal");
-    const modalEmoji = document.getElementById("modalEmoji");
-    const modalShopName = document.getElementById("modalShopName");
-    const modalShopTag = document.getElementById("modalShopTag");
-    const modalTip = document.getElementById("modalTip");
-    const retryBtn = document.getElementById("retryBtn");
-    const confirmBtn = document.getElementById("confirmBtn");
-    const toastEl = document.getElementById("toast");
-
-    // Toast 提示
-    let toastTimer = null;
+    // =========================================================================
+    // 3. UI 工具函式
+    // =========================================================================
     function showToast(msg) {
-      toastEl.textContent = msg;
-      toastEl.classList.add("show");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+      const t = document.getElementById("toast");
+      document.getElementById("toastText").textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.add("hidden"), 2500);
     }
 
-    // Web Audio API 音效
-    function initAudio() {
-      if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      }
-      if (audioCtx && audioCtx.state === "suspended") {
-        audioCtx.resume().catch(() => {});
-      }
-    }
-
-    function playTickSound() {
-      if (!soundToggle.checked || !audioCtx) return;
+    function copyText(text, okMsg) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
       try {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(620, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(280, audioCtx.currentTime + 0.04);
-        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.055);
-      } catch (e) {}
+        document.execCommand("copy");
+        showToast(okMsg || "已複製到剪貼簿！");
+      } catch {
+        showToast("複製失敗");
+      }
+      document.body.removeChild(ta);
     }
 
-    function playWinSound() {
-      if (!soundToggle.checked || !audioCtx) return;
+    function saveState() {
+      localStorage.setItem(LS_KEY, JSON.stringify(state));
+    }
+
+    function loadState() {
       try {
-        const notes = [523.25, 659.25, 783.99, 1046.5];
-        notes.forEach((freq, i) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          const t = audioCtx.currentTime + i * 0.09;
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(freq, t);
-          gain.gain.setValueAtTime(0.11, t);
-          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(t);
-          osc.stop(t + 0.35);
-        });
-      } catch (e) {}
-    }
-
-    // 取得目前篩選後的店家
-    function getFilteredShops() {
-      if (currentFilter === "all") return shops;
-      return shops.filter(s => s.hunger === currentFilter);
-    }
-
-    function setFilterAndUI(filterKey) {
-      currentFilter = filterKey;
-      filterBtns.forEach(b => {
-        b.classList.toggle("active", b.dataset.filter === filterKey);
-      });
-      drawWheel();
-      renderShopList();
-    }
-
-    function goToStep(stepNum) {
-      if (stepNum === 1) {
-        step1View.classList.add("active");
-        step2View.classList.remove("active");
-        stepIndicator1.classList.add("active");
-        stepIndicator1.classList.remove("done");
-        stepIndicator2.classList.remove("active");
-      } else {
-        step1View.classList.remove("active");
-        step2View.classList.add("active");
-        stepIndicator1.classList.remove("active");
-        stepIndicator1.classList.add("done");
-        stepIndicator2.classList.add("active");
-        drawWheel();
-        renderShopList();
-      }
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    function syncHungerSelection(hungerKey, sliderVal) {
-      selectedHunger = hungerKey;
-      hungerOptions.forEach(card => {
-        card.classList.toggle("selected", card.dataset.hunger === hungerKey);
-      });
-      if (sliderVal !== undefined) {
-        hungerSlider.value = sliderVal;
-      }
-      const val = Number(hungerSlider.value);
-      const badgeMap = {
-        1: "1 分・微餓解饞",
-        2: "2 分・輕食剛剛好",
-        3: "3 分・正常餓",
-        4: "4 分・有點餓了",
-        5: "5 分・超級餓爆食"
-      };
-      sliderBadgeText.textContent = badgeMap[val] || "3 分・正常餓";
-    }
-
-    // 繪製轉盤
-    function drawWheel() {
-      const items = getFilteredShops();
-      const w = canvas.width;
-      const h = canvas.height;
-      const cx = w / 2;
-      const cy = h / 2;
-      const radius = Math.min(cx, cy) - 10;
-
-      ctx.clearRect(0, 0, w, h);
-
-      if (items.length === 0) {
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-        ctx.fillStyle = "#EFE9E0";
-        ctx.fill();
-        ctx.fillStyle = "#847B73";
-        ctx.font = "bold 18px 'Microsoft JhengHei', sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("此分類目前沒有店家", cx, cy);
-        return;
-      }
-
-      const sliceAngle = (Math.PI * 2) / items.length;
-      const fontSize = items.length >= 12 ? 14 : items.length >= 8 ? 16 : 18;
-
-      items.forEach((shop, i) => {
-        const startAngle = currentAngle + i * sliceAngle;
-        const endAngle = startAngle + sliceAngle;
-
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.arc(cx, cy, radius, startAngle, endAngle);
-        ctx.closePath();
-        ctx.fillStyle = SLICE_COLORS[i % SLICE_COLORS.length];
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = "#FFFFFF";
-        ctx.stroke();
-
-        // 繪製文字
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(startAngle + sliceAngle / 2);
-        ctx.textAlign = "right";
-        ctx.textBaseline = "middle";
-        ctx.fillStyle = "#FFFFFF";
-        ctx.font = `bold ${fontSize}px 'Microsoft JhengHei', sans-serif`;
-        ctx.shadowColor = "rgba(74, 68, 63, 0.25)";
-        ctx.shadowBlur = 4;
-        const displayName = shop.name.length > 7 ? shop.name.slice(0, 6) + "…" : shop.name;
-        ctx.fillText(displayName, radius - 18, 0);
-        ctx.restore();
-      });
-
-      // 外圈白邊裝飾
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.lineWidth = 6;
-      ctx.strokeStyle = "#FFFFFF";
-      ctx.stroke();
-    }
-
-    // 計算目前指針指向的索引（指針在頂部 -Math.PI / 2）
-    function getPointerIndex(angle, count) {
-      if (count === 0) return -1;
-      const sliceAngle = (Math.PI * 2) / count;
-      let normalized = (-Math.PI / 2 - angle) % (Math.PI * 2);
-      if (normalized < 0) normalized += Math.PI * 2;
-      return Math.floor(normalized / sliceAngle) % count;
-    }
-
-    // 開始旋轉
-    function startSpin() {
-      const items = getFilteredShops();
-      if (isSpinning) return;
-      if (items.length === 0) {
-        showToast("目前分類沒有店家，請先新增或切換分類！");
-        return;
-      }
-
-      initAudio();
-      isSpinning = true;
-      spinBtn.disabled = true;
-      centerSpinBtn.disabled = true;
-      lastTickIndex = getPointerIndex(currentAngle, items.length);
-
-      const startAngle = currentAngle;
-      const extraTurns = 5 + Math.random() * 3;
-      const targetAngle = startAngle + extraTurns * Math.PI * 2 + Math.random() * Math.PI * 2;
-      const duration = 4000;
-      const startTime = performance.now();
-
-      function easeOutCubic(t) {
-        return 1 - Math.pow(1 - t, 3);
-      }
-
-      function animate(now) {
-        const elapsed = now - startTime;
-        const progress = Math.min(elapsed / duration, 1);
-        const eased = easeOutCubic(progress);
-        currentAngle = startAngle + (targetAngle - startAngle) * eased;
-
-        drawWheel();
-
-        const idx = getPointerIndex(currentAngle, items.length);
-        if (idx !== lastTickIndex) {
-          lastTickIndex = idx;
-          playTickSound();
-          wheelPointer.classList.remove("tick");
-          void wheelPointer.offsetWidth;
-          wheelPointer.classList.add("tick");
+        const saved = JSON.parse(localStorage.getItem(LS_KEY));
+        if (saved && saved.roster) {
+          state = {
+            ...state,
+            ...saved,
+            roster: {
+              ...DEFAULT_ROSTER_STATE,
+              ...saved.roster,
+              skipWeeks: saved.roster.skipWeeks || { ...DEFAULT_ROSTER_STATE.skipWeeks },
+              dutyOverrides: saved.roster.dutyOverrides || {}
+            }
+          };
         }
-
-        if (progress < 1) {
-          requestAnimationFrame(animate);
-        } else {
-          isSpinning = false;
-          spinBtn.disabled = false;
-          centerSpinBtn.disabled = false;
-          const winner = items[idx];
-          playWinSound();
-          onWin(winner);
-        }
-      }
-
-      requestAnimationFrame(animate);
+      } catch {}
     }
 
-    // 渲染店家清單
-    function renderShopList() {
-      const items = getFilteredShops();
-      shopCountBadge.textContent = `${items.length} 家`;
-      shopListEl.innerHTML = "";
+    // =========================================================================
+    // 4. 分頁切換
+    // =========================================================================
+    const TAB_META = {
+      asset:   { color: "bg-[#7A9086]", badge: "固定資產", view: "assetView", btn: "tabAssetBtn", activeCls: "border-[#5E736A] text-[#4A5C54] bg-[#EFF3F1]" },
+      perdiem: { color: "bg-[#7B96AB]", badge: "國外日支", view: "perDiemView", btn: "tabPerDiemBtn", activeCls: "border-[#5F798D] text-[#4A6070] bg-[#EFF3F6]" },
+      tax:     { color: "bg-[#B59A7E]", badge: "查準規定", view: "taxView", btn: "tabTaxBtn", activeCls: "border-[#947B61] text-[#6E5A45] bg-[#F5F1EC]" },
+      budget:  { color: "bg-[#96869E]", badge: "116預算手冊", view: "budgetView", btn: "tabBudgetBtn", activeCls: "border-[#776880] text-[#5C4F63] bg-[#F2EFF4]" },
+      closing: { color: "bg-[#B08D8A]", badge: "每月關帳", view: "closingView", btn: "tabClosingBtn", activeCls: "border-[#8E6C69] text-[#6B4E4B] bg-[#F7F1F0]" },
+      roster:  { color: "bg-[#A69B7C]", badge: "輪班／值日表", view: "rosterView", btn: "tabRosterBtn", activeCls: "border-[#8C8164] text-[#5F5640] bg-[#F4F1EA]" }
+    };
 
-      if (items.length === 0) {
-        shopListEl.innerHTML = `<li style="text-align:center;color:var(--text-muted);padding:18px 0;font-size:0.9rem;">此篩選條件目前沒有店家</li>`;
-        return;
+    function switchTab(tab) {
+      if (!TAB_META[tab]) tab = "roster";
+      activeTab = tab;
+      Object.entries(TAB_META).forEach(([k, m]) => {
+        document.getElementById(m.view).classList.toggle("hidden", k !== tab);
+        document.getElementById(m.btn).className = `tab-btn whitespace-nowrap shrink-0 min-h-[44px] px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm transition cursor-pointer flex items-center gap-1.5 border-b-2 ${
+          k === tab ? "font-bold " + m.activeCls : "font-medium border-transparent text-[#8C837A] hover:bg-[#F6F4F0]"
+        }`;
+      });
+      document.getElementById("headerIconBox").className = `w-10 h-10 sm:w-11 sm:h-11 rounded-2xl ${TAB_META[tab].color} flex items-center justify-center shadow-sm transition-colors duration-300 shrink-0`;
+      document.getElementById("dataSourceBadge").innerHTML = `<span class="w-2 h-2 rounded-full ${TAB_META[tab].color}"></span>${TAB_META[tab].badge}`;
+    }
+
+    // =========================================================================
+    // 5. 渲染每月關帳時程與置頂倒數條
+    // =========================================================================
+    function renderClosing() {
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const list = [...state.closing].sort((a, b) => a.date.localeCompare(b.date));
+      const nextItem = list.find(i => parseYMD(i.date) >= today) || list[list.length - 1];
+      document.getElementById("closingCount").textContent = list.length;
+
+      const banner = document.getElementById("closingBanner");
+      if (nextItem) {
+        const dt = parseYMD(nextItem.date);
+        const daysLeft = Math.ceil((dt - today) / (24 * 60 * 60 * 1000));
+        const cls = daysLeft < 0 ? "bg-[#EFECE6] text-[#6E675F]"
+          : daysLeft <= 3 ? "bg-[#F6E8E7] text-[#8A4F4B]"
+          : daysLeft <= 7 ? "bg-[#F6F1EA] text-[#856B4E]"
+          : "bg-[#EFF3F1] text-[#4D5E56]";
+        banner.className = `border-t border-[#EAE5DD] px-4 py-2 text-xs sm:text-sm flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 transition-colors ${cls}`;
+        banner.innerHTML = daysLeft >= 0
+          ? `<span>下次關帳：<strong>${nextItem.monthLabel}（${nextItem.rocDate} 週${getWeekdayZh(dt)}）</strong></span><span>｜ 距離截止還有 <strong>${daysLeft} 天</strong></span><button type="button" onclick="switchTab('closing')" class="underline font-semibold cursor-pointer ml-1">查看全部</button>`
+          : `<span>所有內建關帳日均已過期，請於資料維護更新。</span>`;
+
+        document.getElementById("closingHeroMonth").textContent = `${nextItem.monthLabel} 關帳日`;
+        document.getElementById("closingHeroDate").textContent = `${nextItem.date}（民國 ${nextItem.rocDate}，星期${getWeekdayZh(dt)}）`;
+        document.getElementById("closingHeroDays").textContent = daysLeft >= 0 ? `${daysLeft} 天` : "已截止";
       }
 
-      items.forEach((shop, i) => {
-        const li = document.createElement("li");
-        li.className = "shop-item";
-        const hungerLabel = HUNGER_LABELS[shop.hunger] || "😊 正常剛好";
-        li.innerHTML = `
-          <div class="shop-info">
-            <span class="color-dot" style="background-color:${SLICE_COLORS[i % SLICE_COLORS.length]}"></span>
-            <div class="shop-text">
-              <div class="shop-name" title="${shop.name}">${shop.emoji || "🍽️"} ${shop.name}</div>
-              <div class="shop-sub">${hungerLabel} · ${shop.tag}</div>
+      document.getElementById("closingGrid").innerHTML = list.map(item => {
+        const dt = parseYMD(item.date);
+        const isPast = dt < today;
+        const isNext = nextItem && item.date === nextItem.date && !isPast;
+        return `
+          <div class="morandi-card rounded-2xl p-4 flex items-center justify-between ${isPast ? "opacity-60 bg-[#FAF8F5]" : isNext ? "ring-2 ring-[#B08D8A]" : ""}">
+            <div>
+              <div class="text-xs text-[#8C837A]">${item.monthLabel}</div>
+              <div class="text-lg font-bold text-[#4A4540] mt-0.5">${item.rocDate} <span class="text-xs font-normal text-[#8C837A]">(週${getWeekdayZh(dt)})</span></div>
             </div>
-          </div>
-          <button class="btn-remove" data-id="${shop.id}" title="移除此店家" aria-label="移除 ${shop.name}">×</button>
-        `;
-        shopListEl.appendChild(li);
-      });
+            <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${isPast ? "bg-[#EFECE6] text-[#8C837A]" : isNext ? "bg-[#B08D8A] text-white" : "bg-[#F7F1F0] text-[#8E6C69]"}">
+              ${isPast ? "已關帳" : isNext ? "即將截止" : "待關帳"}
+            </span>
+          </div>`;
+      }).join("");
     }
 
-    // 渲染紀錄
-    function renderHistory() {
-      historyListEl.innerHTML = "";
-      if (history.length === 0) {
-        historyListEl.innerHTML = `<span style="color: var(--text-muted); font-size: 0.9rem;">還沒有紀錄喔，快來轉出今天的第一餐吧！</span>`;
-        return;
+    // =========================================================================
+    // 6. 渲染輪班／值日表（含整週連假停排與調班紀錄）
+    // =========================================================================
+    function renderRoster() {
+      const { lunchRoster, lunchIndex, lunchStatus, dutyOverrides } = state.roster;
+      const curLunchIdx = ((lunchIndex % lunchRoster.length) + lunchRoster.length) % lunchRoster.length;
+      const nextLunchIdx = (curLunchIdx + 1) % lunchRoster.length;
+      document.getElementById("lunchCurrentName").textContent = lunchRoster[curLunchIdx];
+      document.getElementById("lunchNextName").textContent = lunchRoster[nextLunchIdx];
+      document.getElementById("lunchStatusSelect").value = lunchStatus || "尚未訂餐";
+
+      document.getElementById("lunchGrid").innerHTML = lunchRoster.map((name, idx) => {
+        const isCur = idx === curLunchIdx;
+        const isNext = idx === nextLunchIdx;
+        return `
+          <button type="button" onclick="setLunchIndex(${idx})" class="rounded-2xl p-3 border text-left transition cursor-pointer min-h-[60px] ${
+            isCur ? "bg-[#F4F1EA] border-[#A69B7C] ring-2 ring-[#A69B7C]/40" : "bg-white border-[#EAE5DD] hover:bg-[#FAF8F5]"
+          }">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-mono text-[#8C837A]">#${idx + 1}</span>
+              ${isCur ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#A69B7C] text-white">輪值中</span>` : isNext ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#EFECE6] text-[#6E644C]">下一位</span>` : ""}
+            </div>
+            <div class="text-base font-bold text-[#4A4540] mt-1">${name}</div>
+          </button>`;
+      }).join("");
+
+      const todayMonday = getMondayOf(new Date());
+      const viewMonday = addDays(todayMonday, dutyViewOffsetWeeks * 7);
+      const viewFriday = addDays(viewMonday, 4);
+      const curInfo = getDutyInfoForMonday(formatYMD(viewMonday));
+      const nextInfo = getNextWorkingDutyInfo(formatYMD(viewMonday));
+
+      document.getElementById("dutyHeroWeekRange").textContent = `${formatYMD(viewMonday).replace(/-/g, ".")} ~ ${formatShortMD(viewFriday)}`;
+      document.getElementById("dutyHeroLabel").textContent = dutyViewOffsetWeeks === 0 ? "本週值日生" : dutyViewOffsetWeeks > 0 ? `+${dutyViewOffsetWeeks} 週值日生` : `${dutyViewOffsetWeeks} 週值日生`;
+
+      const dutyHeroCard = document.getElementById("dutyHeroCard");
+      if (curInfo.isSkipped) {
+        dutyHeroCard.className = "bg-gradient-to-br from-[#B08D8A] to-[#8E6C69] rounded-3xl p-5 sm:p-6 text-white shadow-sm flex flex-col justify-between gap-4 transition-colors duration-300";
+        document.getElementById("dutyCurrentName").innerHTML = `${curInfo.skipReason} <span class="text-base font-medium opacity-90">（停排）</span>`;
+        document.getElementById("dutyNextInfo").innerHTML = `連假後接棒：<strong class="font-bold text-white">${nextInfo ? nextInfo.person : "--"}</strong>`;
+      } else {
+        dutyHeroCard.className = "bg-gradient-to-br from-[#88968F] to-[#697871] rounded-3xl p-5 sm:p-6 text-white shadow-sm flex flex-col justify-between gap-4 transition-colors duration-300";
+        document.getElementById("dutyCurrentName").textContent = curInfo.person;
+        document.getElementById("dutyNextInfo").innerHTML = `下一上班週：<strong class="font-bold text-white">${nextInfo ? nextInfo.person : "--"}</strong>`;
       }
-      history.slice(0, 10).forEach(entry => {
-        const div = document.createElement("div");
-        div.className = "history-chip" + (entry.decided ? " decided" : "");
-        const hungerText = entry.hungerLabel ? `[${entry.hungerLabel}] ` : "";
-        div.innerHTML = `
-          <span>${entry.decided ? "✓ " : ""}${hungerText}${entry.name}</span>
-          <span class="history-time">${entry.time}</span>
-        `;
-        historyListEl.appendChild(div);
-      });
-    }
 
-    // 中獎處理
-    function onWin(shop) {
-      const now = new Date();
-      const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-      const shopHungerText = HUNGER_LABELS[shop.hunger] || "正常剛好";
-      history.unshift({
-        id: Date.now(),
-        name: shop.name,
-        hungerLabel: shopHungerText.replace(/^[^\s]+\s/, ""),
-        time: timeStr,
-        decided: false
-      });
-      if (history.length > 15) history.pop();
-      saveToStorage(STORAGE_KEY_HISTORY, history);
-      renderHistory();
+      document.getElementById("swapCountBadge").textContent = `目前調班紀錄：${Object.keys(dutyOverrides || {}).length} 筆`;
 
-      modalEmoji.textContent = shop.emoji || "🍽️";
-      modalShopName.textContent = shop.name;
-      modalShopTag.textContent = `${shopHungerText} · ${shop.tag}`;
-      modalTip.textContent = "💡 今日午餐小叮嚀：" + LUNCH_TIPS[Math.floor(Math.random() * LUNCH_TIPS.length)];
-      resultModal.classList.add("show");
-    }
+      const rowsHtml = [];
+      for (let i = 0; i < 12; i++) {
+        const mDt = addDays(todayMonday, i * 7);
+        const fDt = addDays(mDt, 4);
+        const mStr = formatYMD(mDt);
+        const info = getDutyInfoForMonday(mStr);
+        const isThisWeek = i === 0;
 
-    function closeModal() {
-      resultModal.classList.remove("show");
-    }
-
-    // =========================
-    // 事件綁定
-    // =========================
-    hungerSlider.addEventListener("input", () => {
-      const val = Number(hungerSlider.value);
-      if (val <= 2) syncHungerSelection("light");
-      else if (val <= 4) syncHungerSelection("normal");
-      else syncHungerSelection("heavy");
-    });
-
-    hungerOptions.forEach(card => {
-      const selectCard = () => {
-        const key = card.dataset.hunger;
-        const defaultVal = key === "light" ? 2 : key === "normal" ? 3 : 5;
-        syncHungerSelection(key, defaultVal);
-      };
-      card.addEventListener("click", selectCard);
-      card.addEventListener("keydown", e => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          selectCard();
+        if (info.isSkipped) {
+          rowsHtml.push(`
+            <div class="rounded-2xl p-3.5 sm:px-4 border border-[#E6CACA] bg-[#FBF6F5] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono text-xs sm:text-sm font-semibold text-[#8E6C69]">${formatYMD(mDt).replace(/-/g, ".")} ~ ${formatShortMD(fDt)}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#B08D8A] text-white">${info.skipReason}（停排）</span>
+              </div>
+              <div class="text-xs text-[#8E6C69] font-medium">整週連假停排｜不安排值日生，順序自動順延</div>
+            </div>`);
+        } else {
+          const ovTag = info.override
+            ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F6F1EA] text-[#856B4E] border border-[#E5D7C6]">⇄ ${info.override.type === "swap" ? "已互換" : "代班"}（原：${info.origPerson}）</span>`
+            : "";
+          rowsHtml.push(`
+            <div class="rounded-2xl p-3.5 sm:px-4 border transition flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+              isThisWeek ? "border-[#88968F] bg-[#F2F6F4]" : "border-[#EAE5DD] bg-white hover:bg-[#FAF8F5]"
+            }">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <span class="font-mono text-xs sm:text-sm text-[#6B635B]">${formatYMD(mDt).replace(/-/g, ".")} ~ ${formatShortMD(fDt)}</span>
+                ${isThisWeek ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#697871] text-white">本週</span>` : ""}
+                <strong class="text-base text-[#4A4540]">${info.person}</strong>
+                ${ovTag}
+              </div>
+              <div class="flex items-center gap-2">
+                ${info.override ? `<button type="button" onclick="revertOverride('${mStr}')" class="px-3 py-1.5 min-h-[34px] rounded-xl text-xs text-[#A85C5C] border border-[#E6CACA] hover:bg-[#F9EFEF] cursor-pointer">復原</button>` : ""}
+                <button type="button" onclick="openSwapModal('${mStr}')" class="px-3 py-1.5 min-h-[34px] rounded-xl text-xs font-semibold text-[#5E5750] border border-[#DCD4C9] bg-white hover:bg-[#F4F1EA] cursor-pointer">⇄ 調班</button>
+              </div>
+            </div>`);
         }
-      });
-    });
-
-    goToWheelBtn.addEventListener("click", () => {
-      setFilterAndUI(selectedHunger);
-      goToStep(2);
-      showToast(`已為你篩選「${HUNGER_LABELS[selectedHunger]}」餐點！`);
-    });
-
-    skipHungerBtn.addEventListener("click", () => {
-      setFilterAndUI("all");
-      goToStep(2);
-      showToast("已將全部 15 家美食都放進轉盤囉！");
-    });
-
-    backToStep1Btn.addEventListener("click", () => {
-      if (isSpinning) return;
-      goToStep(1);
-    });
-
-    stepIndicator1.addEventListener("click", () => {
-      if (isSpinning || !step2View.classList.contains("active")) return;
-      goToStep(1);
-    });
-
-    modalReselectHungerBtn.addEventListener("click", () => {
-      closeModal();
-      goToStep(1);
-    });
-
-    retryBtn.addEventListener("click", () => {
-      closeModal();
-      setTimeout(startSpin, 180);
-    });
-
-    confirmBtn.addEventListener("click", () => {
-      if (history.length > 0) {
-        history[0].decided = true;
-        saveToStorage(STORAGE_KEY_HISTORY, history);
-        renderHistory();
       }
-      closeModal();
-      showToast("太棒了！今天就去吃這家吧 🍽️");
+      document.getElementById("dutyScheduleList").innerHTML = rowsHtml.join("");
+    }
+
+    function setLunchIndex(idx) {
+      state.roster.lunchIndex = idx;
+      saveState();
+      renderRoster();
+    }
+
+    function revertOverride(mondayStr) {
+      delete state.roster.dutyOverrides[mondayStr];
+      saveState();
+      renderRoster();
+      showToast("已復原原班表！");
+    }
+
+    function openSwapModal(mondayStr) {
+      pendingSwapMonday = mondayStr;
+      const info = getDutyInfoForMonday(mondayStr);
+      const mDt = parseYMD(mondayStr);
+      const fDt = addDays(mDt, 4);
+      document.getElementById("swapSourceInfo").innerHTML = `選擇週次：<strong>${formatYMD(mDt).replace(/-/g, ".")} ~ ${formatShortMD(fDt)}</strong>（目前值日生：<strong>${info.person}</strong>）`;
+
+      const todayMonday = getMondayOf(new Date());
+      const options = [];
+      for (let i = 0; i < 16; i++) {
+        const dt = addDays(todayMonday, i * 7);
+        const s = formatYMD(dt);
+        if (s === mondayStr) continue;
+        const tInfo = getDutyInfoForMonday(s);
+        if (tInfo.isSkipped) continue; // 自動排除停排週
+        options.push(`<option value="${s}">${s.replace(/-/g, ".")}（${tInfo.person}）</option>`);
+      }
+      document.getElementById("swapTargetWeekSelect").innerHTML = options.join("");
+      document.getElementById("coverPersonSelect").innerHTML = state.roster.dutyRoster.map(n => `<option value="${n}">${n}</option>`).join("");
+      document.getElementById("swapNoteInput").value = "";
+      document.getElementById("copySwapNoticeBtn").classList.add("hidden");
+      setSwapMode("swap");
+      document.getElementById("swapModal").classList.remove("hidden");
+    }
+
+    function setSwapMode(m) {
+      swapMode = m;
+      document.getElementById("modeSwapBtn").className = m === "swap"
+        ? "flex-1 py-2.5 rounded-xl text-xs font-bold border border-[#A69B7C] bg-[#A69B7C] text-white cursor-pointer"
+        : "flex-1 py-2.5 rounded-xl text-xs font-bold border border-[#DCD4C9] bg-white text-[#6B635B] cursor-pointer";
+      document.getElementById("modeCoverBtn").className = m === "cover"
+        ? "flex-1 py-2.5 rounded-xl text-xs font-bold border border-[#A69B7C] bg-[#A69B7C] text-white cursor-pointer"
+        : "flex-1 py-2.5 rounded-xl text-xs font-bold border border-[#DCD4C9] bg-white text-[#6B635B] cursor-pointer";
+      document.getElementById("swapTargetGroup").classList.toggle("hidden", m !== "swap");
+      document.getElementById("coverTargetGroup").classList.toggle("hidden", m !== "cover");
+    }
+
+    // =========================================================================
+    // 7. 渲染分頁 1～4 查詢結果
+    // =========================================================================
+    function renderOtherTabs() {
+      const aKw = (document.getElementById("assetSearchInput").value || "").trim().toLowerCase();
+      document.getElementById("assetResultsBody").innerHTML = state.asset
+        .filter(i => !aKw || `${i.subject} ${i.name} ${i.vendor}`.toLowerCase().includes(aKw))
+        .map(i => `<tr class="hover:bg-[#F5F8F6]"><td class="py-3 px-4 font-semibold text-[#4D5E56]">${i.subject}</td><td class="py-3 px-4">${i.name}</td><td class="py-3 px-4 text-xs text-[#7A7168]">${i.vendor}</td></tr>`).join("");
+
+      const pKw = (document.getElementById("pdSearchInput").value || "").trim().toLowerCase();
+      document.getElementById("pdResultsBody").innerHTML = state.perdiem
+        .filter(i => !pKw || `${i.region} ${i.country} ${i.city}`.toLowerCase().includes(pKw))
+        .map(i => `<tr class="hover:bg-[#F5F8FA]"><td class="py-3 px-4 text-xs text-[#8C837A]">${i.region}</td><td class="py-3 px-4">${i.country}</td><td class="py-3 px-4 font-medium">${i.city}</td><td class="py-3 px-4 text-right font-mono">$${i.rate115}</td><td class="py-3 px-4 text-right font-mono font-bold text-[#5F798D]">$${i.rate116}</td><td class="py-3 px-4 text-center text-xs font-semibold">${i.diff > 0 ? `+${i.diff}` : i.diff}</td></tr>`).join("");
+
+      const tKw = (document.getElementById("taxSearchInput").value || "").trim().toLowerCase();
+      document.getElementById("taxResultsList").innerHTML = state.tax
+        .filter(i => !tKw || `${i.article} ${i.title} ${i.summary}`.toLowerCase().includes(tKw))
+        .map(i => `<div class="morandi-card rounded-2xl p-4"><div class="flex items-center gap-2 mb-1"><span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-[#F5F1EC] text-[#7A644E]">${i.article}</span><strong>${i.title}</strong></div><p class="text-sm text-[#5E5750]">${i.summary}</p></div>`).join("");
+
+      const bKw = (document.getElementById("budgetSearchInput").value || "").trim().toLowerCase();
+      document.getElementById("budgetResultsList").innerHTML = state.budget
+        .filter(i => !bKw || `${i.code} ${i.title} ${i.unit} ${i.summary}`.toLowerCase().includes(bKw))
+        .map(i => `<div class="morandi-card rounded-2xl p-4"><div class="flex items-center gap-2 mb-1"><span class="px-2.5 py-0.5 rounded-lg text-xs font-bold font-mono bg-[#F2EFF4] text-[#5C4F63]">${i.code}</span><strong>${i.title}</strong></div><p class="text-xs text-[#6B5C73] mb-1">編列單位：${i.unit}</p><p class="text-sm text-[#5E5750]">${i.summary}</p></div>`).join("");
+    }
+
+    // =========================================================================
+    // 8. 事件綁定與初始化
+    // =========================================================================
+    Object.keys(TAB_META).forEach(k => {
+      document.getElementById(TAB_META[k].btn).onclick = () => switchTab(k);
+    });
+    document.getElementById("toggleImportBtn").onclick = () => document.getElementById("importPanel").classList.toggle("hidden");
+    ["assetSearchInput", "pdSearchInput", "taxSearchInput", "budgetSearchInput"].forEach(id => {
+      document.getElementById(id).oninput = renderOtherTabs;
     });
 
-    resultModal.addEventListener("click", e => {
-      if (e.target === resultModal) closeModal();
-    });
+    document.getElementById("lunchStatusSelect").onchange = e => {
+      state.roster.lunchStatus = e.target.value;
+      saveState();
+      showToast("已更新訂餐狀態");
+    };
+    document.getElementById("lunchPrevBtn").onclick = () => {
+      const len = state.roster.lunchRoster.length;
+      state.roster.lunchIndex = (state.roster.lunchIndex - 1 + len) % len;
+      saveState();
+      renderRoster();
+    };
+    document.getElementById("lunchNextBtn").onclick = () => {
+      state.roster.lunchIndex = (state.roster.lunchIndex + 1) % state.roster.lunchRoster.length;
+      state.roster.lunchStatus = "尚未訂餐";
+      saveState();
+      renderRoster();
+      showToast("已切換至下一位！");
+    };
+    document.getElementById("copyLunchMsgBtn").onclick = () => {
+      const name = state.roster.lunchRoster[state.roster.lunchIndex % state.roster.lunchRoster.length];
+      copyText(`【查帳午餐訂購提醒】今日輪值人員：${name}（目前狀態：${state.roster.lunchStatus}）`, "已複製午餐提醒！");
+    };
 
-    spinBtn.addEventListener("click", startSpin);
-    centerSpinBtn.addEventListener("click", startSpin);
+    document.getElementById("dutyPrevWeekBtn").onclick = () => { dutyViewOffsetWeeks--; renderRoster(); };
+    document.getElementById("dutyThisWeekBtn").onclick = () => { dutyViewOffsetWeeks = 0; renderRoster(); };
+    document.getElementById("dutyNextWeekBtn").onclick = () => { dutyViewOffsetWeeks++; renderRoster(); };
+    document.getElementById("copyMorningMsgBtn").onclick = () => {
+      const dInfo = getDutyInfoForMonday(formatYMD(getMondayOf(new Date())));
+      const lunchName = state.roster.lunchRoster[state.roster.lunchIndex % state.roster.lunchRoster.length];
+      const dutyText = dInfo.isSkipped ? `${dInfo.skipReason}（停排）` : dInfo.person;
+      copyText(`大家早安！\n🧹 本週值日生：${dutyText}\n🍱 今日查帳午餐訂購：${lunchName}（${state.roster.lunchStatus}）`, "已複製群組早安通知！");
+    };
 
-    filterBtns.forEach(btn => {
-      btn.addEventListener("click", () => {
-        if (isSpinning) return;
-        setFilterAndUI(btn.dataset.filter);
+    document.getElementById("toggleRosterEditBtn").onclick = () => {
+      const p = document.getElementById("rosterEditPanel");
+      p.classList.toggle("hidden");
+      if (!p.classList.contains("hidden")) {
+        document.getElementById("editLunchInput").value = state.roster.lunchRoster.join("、");
+        document.getElementById("editDutyInput").value = state.roster.dutyRoster.join("、");
+        document.getElementById("editSkipWeeksInput").value = Object.entries(state.roster.skipWeeks || {}).map(([k, v]) => `${k}=${v}`).join("\n");
+      }
+    };
+    document.getElementById("saveRosterEditBtn").onclick = () => {
+      const parseNames = str => str.split(/[\n,，、\s]+/).map(s => s.trim()).filter(Boolean);
+      const l = parseNames(document.getElementById("editLunchInput").value);
+      const d = parseNames(document.getElementById("editDutyInput").value);
+      const skipObj = {};
+      document.getElementById("editSkipWeeksInput").value.split("\n").forEach(line => {
+        const [k, v] = line.split("=").map(s => (s || "").trim());
+        if (k && /^\d{4}-\d{2}-\d{2}$/.test(k)) skipObj[k] = v || "連假停排";
       });
-    });
+      if (l.length) state.roster.lunchRoster = l;
+      if (d.length) state.roster.dutyRoster = d;
+      state.roster.skipWeeks = skipObj;
+      saveState();
+      renderRoster();
+      document.getElementById("rosterEditPanel").classList.add("hidden");
+      showToast("已儲存名單與連假停排設定！");
+    };
 
-    addShopForm.addEventListener("submit", e => {
-      e.preventDefault();
-      if (isSpinning) return;
-      const name = newShopName.value.trim();
-      const hunger = newShopHunger.value;
-      const group = newShopGroup.value;
-      if (!name) return;
+    document.getElementById("closeSwapModalBtn").onclick = () => document.getElementById("swapModal").classList.add("hidden");
+    document.getElementById("modeSwapBtn").onclick = () => setSwapMode("swap");
+    document.getElementById("modeCoverBtn").onclick = () => setSwapMode("cover");
 
-      const emojiMap = { rice: "🍚", noodle: "🍜", dumpling: "🥟", snack: "🧇" };
-      shops.push({
-        id: nextId++,
-        name,
-        tag: GROUP_LABELS[group],
-        group,
-        hunger,
-        emoji: emojiMap[group] || "🍽️"
-      });
-      saveToStorage(STORAGE_KEY_SHOPS, shops);
-      newShopName.value = "";
-      drawWheel();
-      renderShopList();
-      showToast(`已新增「${name}」（${HUNGER_LABELS[hunger]}）！`);
-    });
+    document.getElementById("confirmSwapBtn").onclick = () => {
+      const note = document.getElementById("swapNoteInput").value.trim();
+      const srcInfo = getDutyInfoForMonday(pendingSwapMonday);
+      let notice = "";
+      if (swapMode === "swap") {
+        const targetMon = document.getElementById("swapTargetWeekSelect").value;
+        const tgtInfo = getDutyInfoForMonday(targetMon);
+        state.roster.dutyOverrides[pendingSwapMonday] = { person: tgtInfo.person, orig: srcInfo.origPerson, type: "swap", note };
+        state.roster.dutyOverrides[targetMon] = { person: srcInfo.person, orig: tgtInfo.origPerson, type: "swap", note };
+        notice = `【值日生互換通知】${pendingSwapMonday.replace(/-/g, "/")}（原：${srcInfo.person}）與 ${targetMon.replace(/-/g, "/")}（原：${tgtInfo.person}）已互換完成！${note ? "（備註：" + note + "）" : ""}`;
+      } else {
+        const coverPerson = document.getElementById("coverPersonSelect").value;
+        state.roster.dutyOverrides[pendingSwapMonday] = { person: coverPerson, orig: srcInfo.origPerson, type: "cover", note };
+        notice = `【值日生代班通知】${pendingSwapMonday.replace(/-/g, "/")} 由 ${coverPerson} 代班（原：${srcInfo.person}）！${note ? "（備註：" + note + "）" : ""}`;
+      }
+      saveState();
+      renderRoster();
+      const copyBtn = document.getElementById("copySwapNoticeBtn");
+      copyBtn.classList.remove("hidden");
+      copyBtn.onclick = () => copyText(notice, "已複製調班通知！");
+      showToast("調班已更新，可點擊複製通知！");
+    };
 
-    shopListEl.addEventListener("click", e => {
-      const btn = e.target.closest(".btn-remove");
-      if (!btn || isSpinning) return;
-      const id = Number(btn.dataset.id);
-      shops = shops.filter(s => s.id !== id);
-      saveToStorage(STORAGE_KEY_SHOPS, shops);
-      drawWheel();
-      renderShopList();
-      showToast("已移除該店家");
-    });
+    document.getElementById("downloadIcsBtn").onclick = () => {
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const next = [...state.closing].sort((a, b) => a.date.localeCompare(b.date)).find(i => parseYMD(i.date) >= today);
+      if (!next) return;
+      const dStr = next.date.replace(/-/g, "");
+      const ics = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nDTSTART;VALUE=DATE:${dStr}\r\nSUMMARY:會計室 ${next.monthLabel} 關帳日\r\nEND:VEVENT\r\nEND:VCALENDAR`;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+      a.download = `會計室關帳_${next.monthLabel}.ics`;
+      a.click();
+    };
 
-    resetListBtn.addEventListener("click", () => {
-      if (isSpinning) return;
-      shops = DEFAULT_SHOPS.map(s => ({ ...s }));
-      nextId = shops.reduce((max, s) => Math.max(max, s.id), 0) + 1;
-      saveToStorage(STORAGE_KEY_SHOPS, shops);
-      drawWheel();
-      renderShopList();
-      showToast("已還原預設 15 家北醫美食清單！");
-    });
+    document.getElementById("backupJsonBtn").onclick = () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }));
+      a.download = `會計室整合備份_${formatYMD(new Date())}.json`;
+      a.click();
+      showToast("已下載 JSON 備份檔！");
+    };
 
-    clearHistoryBtn.addEventListener("click", () => {
-      history = [];
-      saveToStorage(STORAGE_KEY_HISTORY, history);
-      renderHistory();
-      showToast("已清除抽籤紀錄");
-    });
+    document.getElementById("restoreJsonInput").onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        try {
+          state = JSON.parse(ev.target.result);
+          saveState();
+          renderClosing();
+          renderRoster();
+          renderOtherTabs();
+          showToast("已還原 JSON 備份！");
+        } catch {
+          showToast("備份檔格式錯誤");
+        }
+      };
+      r.readAsText(f);
+    };
 
-    // 初始化
-    syncHungerSelection("normal", 3);
-    renderHistory();
-    drawWheel();
+    document.getElementById("clearStorageBtn").onclick = () => {
+      localStorage.removeItem(LS_KEY);
+      state.roster = JSON.parse(JSON.stringify(DEFAULT_ROSTER_STATE));
+      renderClosing();
+      renderRoster();
+      renderOtherTabs();
+      showToast("已重設為內建資料！");
+    };
+
+    document.getElementById("exportHtmlBtn").onclick = () => {
+      let html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      const rep = (doc, s, e, v, d) => {
+        const si = doc.indexOf(s), ei = doc.indexOf(e);
+        return (si === -1 || ei === -1) ? doc : doc.slice(0, si + s.length) + `\n    const ${v} = ${JSON.stringify(d)};\n    ` + doc.slice(ei);
+      };
+      html = rep(html, "/*__EMBEDDED_ASSET_START__*/", "/*__EMBEDDED_ASSET_END__*/", "DEFAULT_ASSET_DATA", state.asset);
+      html = rep(html, "/*__EMBEDDED_PERDIEM_START__*/", "/*__EMBEDDED_PERDIEM_END__*/", "DEFAULT_PERDIEM_DATA", state.perdiem);
+      html = rep(html, "/*__EMBEDDED_TAX_START__*/", "/*__EMBEDDED_TAX_END__*/", "DEFAULT_TAX_DATA", state.tax);
+      html = rep(html, "/*__EMBEDDED_BUDGET_START__*/", "/*__EMBEDDED_BUDGET_END__*/", "DEFAULT_BUDGET_DATA", state.budget);
+      html = rep(html, "/*__EMBEDDED_CLOSING_START__*/", "/*__EMBEDDED_CLOSING_END__*/", "DEFAULT_CLOSING_DATA", state.closing);
+      html = rep(html, "/*__EMBEDDED_ROSTER_START__*/", "/*__EMBEDDED_ROSTER_END__*/", "DEFAULT_ROSTER_STATE", state.roster);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+      a.download = `會計室整合查詢引擎_六合一_更新版.html`;
+      a.click();
+      showToast("已下載更新版 HTML！");
+    };
+
+    // 啟動初始化
+    loadState();
+    document.getElementById("lastUpdatedLabel").textContent = `資料最後更新：${LAST_UPDATED_STR}`;
+    renderClosing();
+    renderRoster();
+    renderOtherTabs();
+    const urlTab = new URLSearchParams(window.location.search).get("tab");
+    switchTab(urlTab && TAB_META[urlTab] ? urlTab : "roster");
   </script>
 </body>
 </html>
