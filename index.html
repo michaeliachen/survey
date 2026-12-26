@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>會計室｜整合查詢引擎（六合一）</title>
+  <!-- 輕量 PWA 與行動裝置主題設定 -->
+  <meta name="theme-color" content="#A69B7C">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="會計室查詢">
+  <link rel="icon" type="image/jpeg" href="./icon.png.jpeg">
+  <link rel="apple-touch-icon" href="./icon.png.jpeg">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS (xlsx 0.20.1) CDN -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* 莫蘭迪色系全域設計變數 */
+    :root {
+      --morandi-bg: #F6F4F0;
+      --morandi-text: #4A4540;
+      --morandi-sage: #7A9086;      /* 鼠尾草綠 - 固定資產 */
+      --morandi-blue: #7B96AB;      /* 霧霾藍 - 國外日支 */
+      --morandi-oat: #B59A7E;       /* 燕麥褐 - 查準規定 */
+      --morandi-mauve: #96869E;     /* 莫蘭迪紫 - 116 預算手冊 */
+      --morandi-rose: #B08D8A;      /* 豆沙紅 - 每月關帳時程 / 連假停排 */
+      --morandi-olive: #A69B7C;     /* 橄欖灰 - 輪班／值日表 */
+    }
+    html, body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: var(--morandi-bg);
+      color: var(--morandi-text);
+      -webkit-tap-highlight-color: transparent;
+    }
+    @media (max-width: 640px) {
+      input, select, textarea { font-size: 16px !important; }
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .touch-table { -webkit-overflow-scrolling: touch; }
+    .morandi-card {
+      background-color: #FFFFFF;
+      border: 1px solid #EAE5DD;
+      box-shadow: 0 4px 20px -4px rgba(74, 69, 64, 0.05);
+    }
+    .morandi-card:hover {
+      box-shadow: 0 8px 24px -6px rgba(74, 69, 64, 0.09);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-white/95 backdrop-blur border-b border-[#E8E2D9] sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+      <div id="brandTitleArea" class="flex items-center gap-3 select-none cursor-pointer" title="會計室｜整合查詢引擎（六合一）">
+        <!--/*__BRAND_ICON_START__*/-->
+        <div id="headerIconBox" data-icon-src="./icon.png.jpeg" class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#A69B7C] flex items-center justify-center shadow-sm transition-colors duration-300 shrink-0 overflow-hidden">
+          <img src="./icon.png.jpeg" alt="會計室圖示" class="w-full h-full object-cover" onerror="this.remove()">
+        </div>
+        <!--/*__BRAND_ICON_END__*/-->
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-xl font-bold text-[#4A4540] tracking-tight truncate">會計室｜整合查詢引擎（六合一）</h1>
+          <p class="text-[11px] sm:text-xs text-[#8C837A] truncate">固定資產 · 國外日支 · 查準規定 · 116預算手冊 · 每月關帳 · 輪班／值日表</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="dataSourceBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[#F4F1EA] text-[#6E644C] border border-[#E2DAC7] transition-colors select-none cursor-pointer">
+          <span class="w-2 h-2 rounded-full bg-[#A69B7C]"></span>輪班／值日表
+        </span>
+        <!-- 管理員專屬：預設隱藏，需 ?admin=1 或連點標題/徽章 5 下解鎖 -->
+        <button id="toggleImportBtn" type="button" class="hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[38px] rounded-xl text-xs font-medium text-[#6B635B] hover:text-[#4A4540] hover:bg-[#F3EFEA] border border-[#E2DBD1] transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+          </svg>
+          資料維護
+        </button>
+      </div>
+    </div>
+
+    <!-- 置頂極簡關帳倒數條 -->
+    <div id="closingBanner" class="border-t border-[#EAE5DD] px-4 py-2 text-xs sm:text-sm flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 transition-colors bg-[#EFF3F1] text-[#4D5E56]">
+      <span>正在計算下次關帳時間...</span>
+    </div>
+
+    <!-- 六大分頁切換列（手機支援橫向無捲軸滑動，觸控高度 >= 44px） -->
+    <nav class="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 flex flex-nowrap gap-1 border-t border-[#EFECE6] overflow-x-auto no-scrollbar">
+      <button id="tabAssetBtn" data-tab="asset" type="button" class="tab-btn whitespace-nowrap shrink-0 min-h-[44px] px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-[#8C837A] transition cursor-pointer flex items-center gap-1.5"></button>
+      <button id="tabPerDiemBtn" data-tab="perdiem" type="button" class="tab-btn whitespace-nowrap shrink-0 min-h-[44px] px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-[#8C837A] transition cursor-pointer flex items-center gap-1.5"></button>
+      <button id="tabTaxBtn" data-tab="tax" type="button" class="tab-btn whitespace-nowrap shrink-0 min-h-[44px] px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-[#8C837A] transition cursor-pointer flex items-center gap-1.5"></button>
+      <button id="tabBudgetBtn" data-tab="budget" type="button" class="tab-btn whitespace-nowrap shrink-0 min-h-[44px] px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-[#8C837A] transition cursor-pointer flex items-center gap-1.5"></button>
+      <button id="tabClosingBtn" data-tab="closing" type="button" class="tab-btn whitespace-nowrap shrink-0 min-h-[44px] px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-[#8C837A] transition cursor-pointer flex items-center gap-1.5"></button>
+      <button id="tabRosterBtn" data-tab="roster" type="button" class="tab-btn whitespace-nowrap shrink-0 min-h-[44px] px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-[#8C8164] text-[#5F5640] bg-[#F4F1EA] transition cursor-pointer flex items-center gap-1.5"></button>
+    </nav>
+  </header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5">
+
+    <!-- 封面總覽卡片（六合一快速入口） -->
+    <section id="coverHeroSection" class="morandi-card rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-white via-[#FAF8F5] to-[#F2EFE9] space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#F4F1EA] text-[#6E644C] border border-[#E2DAC7]">
+            會計室整合封面
+          </span>
+          <h2 class="text-lg sm:text-2xl font-bold text-[#4A4540]">六大查詢與輪值模組一覽</h2>
+          <p class="text-xs sm:text-sm text-[#7A7269]">點擊任一圖樣卡片即可切換至對應工作區，預設開啟「輪班／值日表」。</p>
+        </div>
+        <button id="coverJumpRosterBtn" type="button" class="px-4 py-2.5 min-h-[42px] rounded-xl bg-[#A69B7C] hover:bg-[#8C8164] text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer shrink-0">
+          前往本週值日表
+        </button>
+      </div>
+      <div id="coverModuleGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
+    </section>
+
+    <!-- 可折疊資料維護面板（預設一律隱藏收合） -->
+    <section id="importPanel" class="morandi-card rounded-3xl p-4 sm:p-5 hidden space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-[#4A4540]">資料維護（匯入預覽／備份／還原／發布更新版 HTML）</h2>
+          <p class="text-xs text-[#8C837A] mt-0.5">所有資料皆於瀏覽器本機儲存與處理，不會上傳至任何外部伺服器。</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="backupJsonBtn" type="button" class="text-xs font-semibold px-3.5 py-2 min-h-[38px] rounded-xl border border-[#D8D0C5] bg-white hover:bg-[#F6F4F0] text-[#5E5750] cursor-pointer">備份 JSON</button>
+          <label class="inline-flex items-center text-xs font-semibold px-3.5 py-2 min-h-[38px] rounded-xl border border-[#D8D0C5] bg-white hover:bg-[#F6F4F0] text-[#5E5750] cursor-pointer">
+            還原 JSON
+            <input id="restoreJsonInput" type="file" accept=".json" class="hidden">
+          </label>
+          <button id="clearStorageBtn" type="button" class="text-xs font-semibold text-[#A85C5C] hover:bg-[#F9EFEF] px-3.5 py-2 min-h-[38px] rounded-xl border border-[#E6CACA] cursor-pointer">重設本分頁</button>
+        </div>
+      </div>
+
+      <!-- Excel / CSV 匯入與預覽確認區 -->
+      <div class="p-3.5 rounded-2xl bg-[#FAF8F5] border border-[#E8E2D9] space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="text-xs text-[#5E5750]">
+            <strong class="font-semibold">匯入至目前分頁（<span id="importTargetTabLabel">輪班／值日表</span>）：</strong>
+            支援 <code>.xlsx / .xls / .csv</code>，匯入前將先預覽筆數與欄位，確認後才會覆蓋。
+          </div>
+          <label class="inline-flex items-center justify-center px-3.5 py-2 min-h-[38px] rounded-xl text-xs font-semibold bg-white border border-[#D8D0C5] hover:bg-[#F3EFEA] text-[#4A4540] cursor-pointer shrink-0">
+            選擇 Excel / CSV 檔案
+            <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden">
+          </label>
+        </div>
+        <div id="importPreviewBox" class="hidden p-3 rounded-xl bg-white border border-[#DCD4C9] space-y-2">
+          <div id="importPreviewSummary" class="text-xs font-semibold text-[#4D5E56]"></div>
+          <div id="importPreviewSample" class="text-[11px] font-mono text-[#6B635B] bg-[#F6F4F0] p-2 rounded-lg overflow-x-auto whitespace-nowrap"></div>
+          <div class="flex justify-end gap-2">
+            <button id="cancelImportBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs border border-[#DCD4C9] text-[#6B635B] hover:bg-[#F6F4F0] cursor-pointer">取消</button>
+            <button id="confirmImportBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#7A9086] hover:bg-[#5E736A] text-white cursor-pointer">確認覆蓋匯入</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#F6F4F0] border border-[#E8E2D9]">
+        <div class="text-xs text-[#5E5750] leading-relaxed">
+          <strong class="font-semibold">發布給全院同仁更新：</strong>
+          下載已打包六份最新資料與當下更新時間的新版 HTML，覆蓋共用資料夾中的舊檔案即可生效。
+        </div>
+        <button id="exportHtmlBtn" type="button" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl text-xs font-semibold bg-[#5A534D] hover:bg-[#4A4540] text-white shadow-sm transition cursor-pointer shrink-0">
+          下載更新版 HTML
+        </button>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 分頁 1：固定資產科目查詢（鼠尾草綠 #7A9086） -->
+    <!-- =================================================================== -->
+    <div id="assetView" class="space-y-5 hidden">
+      <section class="bg-gradient-to-br from-[#7A9086] to-[#5E736A] rounded-3xl p-5 sm:p-8 text-white shadow-sm space-y-4">
+        <div class="max-w-2xl mx-auto text-center">
+          <h2 class="text-xl sm:text-2xl font-bold mb-1 flex items-center justify-center gap-2">
+            <span id="heroIconAsset" class="inline-flex w-8 h-8"></span>
+            固定資產科目查詢
+          </h2>
+          <p class="text-xs text-[#E3ECE7] mb-4">輸入品名、型號、廠商或會計科目關鍵字即時檢索</p>
+          <input id="assetSearchInput" type="text" placeholder="例如：烤燈、筆記型電腦、印表機、辦公桌..." class="w-full px-5 py-3.5 rounded-2xl text-[#4A4540] bg-white placeholder-[#A8A097] text-sm sm:text-base shadow-md focus:outline-none">
+        </div>
+        <div id="assetCategoryChips" class="flex flex-wrap items-center justify-center gap-2 pt-1"></div>
+      </section>
+
+      <section class="morandi-card rounded-3xl overflow-hidden">
+        <div class="px-4 py-2.5 bg-[#FAF8F5] border-b border-[#EAE5DD] flex items-center justify-between text-xs text-[#6B635B]">
+          <span>符合條件：<strong id="assetFilteredCount" class="text-[#4D5E56]">0</strong> 筆（總資產：<strong id="assetTotalCount">0</strong> 筆）</span>
+          <span id="assetActiveFilterHint" class="text-[#5E736A] font-medium"></span>
+        </div>
+        <div class="overflow-x-auto touch-table">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-[#EFF3F1] border-b border-[#E0E7E3] text-xs font-semibold text-[#4D5E56]">
+                <th class="py-3.5 px-4 whitespace-nowrap w-36">會計科目</th>
+                <th class="py-3.5 px-4 min-w-[200px]">品名（含規格）</th>
+                <th class="py-3.5 px-4 min-w-[160px]">廠商</th>
+              </tr>
+            </thead>
+            <tbody id="assetResultsBody" class="divide-y divide-[#F0ECE6] text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 分頁 2：國外旅費日支數額查詢（霧霾藍 #7B96AB） -->
+    <!-- =================================================================== -->
+    <div id="perDiemView" class="space-y-5 hidden">
+      <section class="bg-gradient-to-br from-[#7B96AB] to-[#5F798D] rounded-3xl p-5 sm:p-8 text-white shadow-sm">
+        <div class="max-w-2xl mx-auto text-center">
+          <h2 class="text-xl sm:text-2xl font-bold mb-1 flex items-center justify-center gap-2">
+            <span id="heroIconPerDiem" class="inline-flex w-8 h-8"></span>
+            國外旅費日支數額（115 vs 116）
+          </h2>
+          <p class="text-xs text-[#E3ECF2] mb-4">單位：美元（USD）｜116 年 1 月 1 日生效</p>
+          <input id="pdSearchInput" type="text" placeholder="輸入國家或城市（中/英文），例如：東京、首爾、紐約..." class="w-full px-5 py-3.5 rounded-2xl text-[#4A4540] bg-white placeholder-[#A8A097] text-sm sm:text-base shadow-md focus:outline-none">
+        </div>
+      </section>
+      <section class="morandi-card rounded-3xl overflow-hidden">
+        <div class="overflow-x-auto touch-table">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-[#EFF3F6] border-b border-[#DEE6EB] text-xs font-semibold text-[#4B6070]">
+                <th class="py-3.5 px-4 whitespace-nowrap">地區</th>
+                <th class="py-3.5 px-4 min-w-[130px]">國家</th>
+                <th class="py-3.5 px-4 min-w-[160px]">城市</th>
+                <th class="py-3.5 px-4 text-right whitespace-nowrap">115年</th>
+                <th class="py-3.5 px-4 text-right whitespace-nowrap">116年</th>
+                <th class="py-3.5 px-4 text-center whitespace-nowrap">增減</th>
+              </tr>
+            </thead>
+            <tbody id="pdResultsBody" class="divide-y divide-[#F0ECE6] text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 分頁 3：查準規定查詢（燕麥褐 #B59A7E） -->
+    <!-- =================================================================== -->
+    <div id="taxView" class="space-y-5 hidden">
+      <section class="bg-gradient-to-br from-[#B59A7E] to-[#947B61] rounded-3xl p-5 sm:p-8 text-white shadow-sm">
+        <div class="max-w-2xl mx-auto text-center">
+          <h2 class="text-xl sm:text-2xl font-bold mb-1 flex items-center justify-center gap-2">
+            <span id="heroIconTax" class="inline-flex w-8 h-8"></span>
+            營利事業所得稅查核準則
+          </h2>
+          <p class="text-xs text-[#F4ECE2] mb-4">支援智慧條號比對：輸入「第一條」、「第1條」或「1」皆可精準查詢</p>
+          <input id="taxSearchInput" type="text" placeholder="輸入條號或關鍵字，例如：第一條、第74條、八萬元、伙食費..." class="w-full px-5 py-3.5 rounded-2xl text-[#4A4540] bg-white placeholder-[#A8A097] text-sm sm:text-base shadow-md focus:outline-none">
+        </div>
+      </section>
+      <section id="taxResultsList" class="space-y-3"></section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 分頁 4：116 預算編製手冊查詢（莫蘭迪紫 #96869E） -->
+    <!-- =================================================================== -->
+    <div id="budgetView" class="space-y-5 hidden">
+      <section class="bg-gradient-to-br from-[#96869E] to-[#776880] rounded-3xl p-5 sm:p-8 text-white shadow-sm space-y-4">
+        <div class="max-w-2xl mx-auto text-center">
+          <h2 class="text-xl sm:text-2xl font-bold mb-1 flex items-center justify-center gap-2">
+            <span id="heroIconBudget" class="inline-flex w-8 h-8"></span>
+            116 學年度預算編製手冊
+          </h2>
+          <p class="text-xs text-[#EAE2EE] mb-4">100% 對齊院內真實編碼：資本支出（13xx）· 費用支出（61xx/62xx）· 收入（5xxx）</p>
+          <input id="budgetSearchInput" type="text" placeholder="搜尋科目代碼、名稱、單位或定義，例如：1305、610201、5101、藥品費..." class="w-full px-5 py-3.5 rounded-2xl text-[#4A4540] bg-white placeholder-[#A8A097] text-sm sm:text-base shadow-md focus:outline-none">
+        </div>
+        <div id="budgetCategoryChips" class="flex flex-wrap items-center justify-center gap-2 pt-1"></div>
+      </section>
+      <section id="budgetResultsList" class="space-y-3"></section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 分頁 5：每月關帳時程（豆沙紅 #B08D8A） -->
+    <!-- =================================================================== -->
+    <div id="closingView" class="space-y-5 hidden">
+      <section id="closingHeroCard" class="bg-gradient-to-br from-[#B08D8A] to-[#8E6C69] rounded-3xl p-6 sm:p-8 text-white shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-xs font-medium mb-3">
+            <span id="heroIconClosing" class="inline-flex w-4 h-4"></span>
+            下一次關帳日
+          </span>
+          <h2 id="closingHeroMonth" class="text-2xl sm:text-3xl font-bold">載入中...</h2>
+          <p id="closingHeroDate" class="text-sm sm:text-base text-[#F7ECEB] mt-1">日期計算中...</p>
+        </div>
+        <div class="flex sm:flex-col items-center sm:items-end gap-3 shrink-0">
+          <div class="bg-white/15 backdrop-blur rounded-2xl px-6 py-3 text-center">
+            <div class="text-xs text-[#F7ECEB]">距離截止還有</div>
+            <div id="closingHeroDays" class="text-3xl sm:text-4xl font-bold font-mono">--</div>
+          </div>
+          <button id="downloadIcsBtn" type="button" class="px-5 py-2.5 min-h-[42px] rounded-xl bg-white text-[#8E6C69] hover:bg-[#FAF4F3] text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">
+            加入行事曆 (.ics)
+          </button>
+        </div>
+      </section>
+
+      <section>
+        <div class="flex items-center justify-between mb-3 px-1">
+          <h3 class="text-sm font-bold text-[#5E5750]">116 年 2 月～7 月關帳時程一覽</h3>
+          <span class="text-xs text-[#8C837A]">共 <strong id="closingCount">6</strong> 個月份</span>
+        </div>
+        <div id="closingGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      </section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 分頁 6：輪班／值日表（橄欖灰 #A69B7C，預設開啟） -->
+    <!-- =================================================================== -->
+    <div id="rosterView" class="space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+        <!-- 左卡：查帳人員午餐訂購 -->
+        <section class="bg-gradient-to-br from-[#A69B7C] to-[#8C8164] rounded-3xl p-5 sm:p-6 text-white shadow-sm flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-xs font-medium">
+                <span id="heroIconRoster" class="inline-flex w-4 h-4"></span>
+                查帳人員午餐訂購
+              </span>
+              <select id="lunchStatusSelect" class="bg-white/20 text-white text-xs font-semibold rounded-xl px-3 py-1.5 border border-white/25 focus:outline-none cursor-pointer">
+                <option value="尚未訂餐" class="text-[#4A4540]">狀態：尚未訂餐</option>
+                <option value="統計中" class="text-[#4A4540]">狀態：統計中</option>
+                <option value="已訂購完成" class="text-[#4A4540]">狀態：已訂購完成</option>
+              </select>
+            </div>
+            <div class="flex items-end gap-4">
+              <div>
+                <div class="text-xs text-[#F2EFE6]">目前輪值訂購</div>
+                <div id="lunchCurrentName" class="text-3xl sm:text-4xl font-bold mt-0.5">--</div>
+              </div>
+              <div class="pb-1 text-xs sm:text-sm text-[#EFECE2]">
+                下一位：<strong id="lunchNextName" class="font-bold text-white">--</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button id="lunchPrevBtn" type="button" class="px-3.5 py-2.5 min-h-[42px] rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold cursor-pointer">上一位</button>
+            <button id="lunchNextBtn" type="button" class="flex-1 px-4 py-2.5 min-h-[42px] rounded-xl bg-white text-[#6E644C] hover:bg-[#FAF8F3] text-xs sm:text-sm font-bold shadow-sm cursor-pointer">完成並切換下一位</button>
+            <button id="copyLunchMsgBtn" type="button" class="px-3.5 py-2.5 min-h-[42px] rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold cursor-pointer">複製提醒</button>
+          </div>
+        </section>
+
+        <!-- 右卡：每週值日生 -->
+        <section id="dutyHeroCard" class="bg-gradient-to-br from-[#88968F] to-[#697871] rounded-3xl p-5 sm:p-6 text-white shadow-sm flex flex-col justify-between gap-4 transition-colors duration-300">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-xs font-medium">🧹 每週值日生</span>
+              <span id="dutyHeroWeekRange" class="text-xs text-[#E8EEEC] font-mono">--</span>
+            </div>
+            <div class="flex flex-col sm:flex-row sm:items-end gap-2 sm:gap-4">
+              <div>
+                <div id="dutyHeroLabel" class="text-xs text-[#E8EEEC]">本週值日生</div>
+                <div id="dutyCurrentName" class="text-3xl sm:text-4xl font-bold mt-0.5">--</div>
+              </div>
+              <div id="dutyNextInfo" class="pb-1 text-xs sm:text-sm text-[#E0E8E5]">
+                下一上班週：<strong id="dutyNextName" class="font-bold text-white">--</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button id="dutyPrevWeekBtn" type="button" class="px-3 py-2.5 min-h-[42px] rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold cursor-pointer">上一週</button>
+            <button id="dutyThisWeekBtn" type="button" class="px-3 py-2.5 min-h-[42px] rounded-xl bg-white/20 hover:bg-white/30 text-xs font-semibold cursor-pointer">回到本週</button>
+            <button id="dutyNextWeekBtn" type="button" class="px-3 py-2.5 min-h-[42px] rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold cursor-pointer">下一週</button>
+            <button id="copyMorningMsgBtn" type="button" class="flex-1 px-3.5 py-2.5 min-h-[42px] rounded-xl bg-white text-[#52615A] hover:bg-[#F2F6F4] text-xs font-bold shadow-sm cursor-pointer">複製群組早安</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- 查帳午餐 8 張卡片網格 -->
+      <section class="morandi-card rounded-3xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="text-sm sm:text-base font-bold text-[#4A4540]">查帳午餐訂購順序（點擊卡片指定輪值）</h3>
+          <button id="toggleRosterEditBtn" type="button" class="text-xs font-semibold text-[#7A6F54] hover:bg-[#F4F1EA] px-3.5 py-2 min-h-[38px] rounded-xl border border-[#E2DAC7] cursor-pointer">
+            編輯名單 / 連假停排週
+          </button>
+        </div>
+        <div id="lunchGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+      </section>
+
+      <!-- 可折疊編輯區 -->
+      <section id="rosterEditPanel" class="morandi-card rounded-3xl p-4 sm:p-5 hidden space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-[#5E5750] mb-1.5">查帳午餐訂購順序</label>
+            <textarea id="editLunchInput" rows="3" class="w-full p-3 rounded-2xl border border-[#DCD4C9] text-sm bg-[#FAF8F5]"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#5E5750] mb-1.5">每週值日生順序（基準週 2026-12-21 為宇綾）</label>
+            <textarea id="editDutyInput" rows="3" class="w-full p-3 rounded-2xl border border-[#DCD4C9] text-sm bg-[#FAF8F5]"></textarea>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-[#5E5750] mb-1.5">整週連假停排設定（遇到整週放假不排值日生，順序自動順延下一上班週）</label>
+          <p class="text-[11px] text-[#8C837A] mb-2">格式：週一日期=名稱，每行一筆（例：<code>2027-02-08=農曆春節連假</code>）</p>
+          <textarea id="editSkipWeeksInput" rows="3" class="w-full p-3 rounded-2xl border border-[#DCD4C9] text-sm font-mono bg-[#FAF8F5]"></textarea>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button id="saveRosterEditBtn" type="button" class="px-5 py-2.5 min-h-[42px] rounded-xl bg-[#A69B7C] hover:bg-[#8C8164] text-white text-xs sm:text-sm font-bold cursor-pointer">儲存設定</button>
+        </div>
+      </section>
+
+      <!-- 未來 12 週值日生時程表 -->
+      <section class="morandi-card rounded-3xl p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-[#4A4540]">未來 12 週值日生時程表</h3>
+            <p class="text-xs text-[#8C837A] mt-0.5">遇春節等「整週連假」將自動標示為 <strong class="text-[#9C6662]">停排</strong>，並將輪值順序順延至下一上班週。</p>
+          </div>
+          <span id="swapCountBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#F4F1EA] text-[#6E644C] border border-[#E2DAC7] self-start sm:self-auto">目前調班紀錄：0 筆</span>
+        </div>
+        <div id="dutyScheduleList" class="space-y-2.5"></div>
+      </section>
+    </div>
+
+  </main>
+
+  <!-- 調班／代班彈窗 Modal -->
+  <div id="swapModal" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 hidden">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-[#4A4540]">⇄ 值日生調班／代班</h3>
+        <button id="closeSwapModalBtn" type="button" class="text-[#9E958C] hover:text-[#4A4540] text-lg px-2 cursor-pointer">✕</button>
+      </div>
+      <div id="swapSourceInfo" class="p-3 rounded-2xl bg-[#F6F4F0] text-xs sm:text-sm text-[#5E5750]"></div>
+
+      <div class="space-y-3">
+        <div class="flex gap-2">
+          <button id="modeSwapBtn" type="button" class="flex-1 py-2.5 rounded-xl text-xs font-bold border border-[#A69B7C] bg-[#A69B7C] text-white cursor-pointer">兩週互換</button>
+          <button id="modeCoverBtn" type="button" class="flex-1 py-2.5 rounded-xl text-xs font-bold border border-[#DCD4C9] bg-white text-[#6B635B] cursor-pointer">單次代班</button>
+        </div>
+
+        <div id="swapTargetGroup">
+          <label class="block text-xs font-semibold text-[#5E5750] mb-1">選擇要互換的週次（已自動排除停排週）</label>
+          <select id="swapTargetWeekSelect" class="w-full p-2.5 rounded-xl border border-[#DCD4C9] text-sm bg-white"></select>
+        </div>
+
+        <div id="coverTargetGroup" class="hidden">
+          <label class="block text-xs font-semibold text-[#5E5750] mb-1">選擇幫忙代班的同仁</label>
+          <select id="coverPersonSelect" class="w-full p-2.5 rounded-xl border border-[#DCD4C9] text-sm bg-white"></select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-[#5E5750] mb-1">備註原因（選填）</label>
+          <input id="swapNoteInput" type="text" placeholder="例如：特休、公出" class="w-full p-2.5 rounded-xl border border-[#DCD4C9] text-sm">
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-2 pt-2">
+        <button id="confirmSwapBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-[#A69B7C] hover:bg-[#8C8164] text-white text-sm font-bold cursor-pointer min-h-[42px]">確認調班</button>
+        <button id="copySwapNoticeBtn" type="button" class="px-4 py-2.5 rounded-xl bg-[#EFF3F1] text-[#4D5E56] text-xs font-bold cursor-pointer hidden min-h-[42px]">複製通知</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="max-w-7xl w-full mx-auto px-4 py-5 text-center text-xs text-[#9E958C] space-y-1">
+    <p>會計室內部整合輔助工具｜實際報支、關帳與輪值仍以室務最新公告為準。</p>
+    <p id="lastUpdatedLabel" class="font-mono">資料最後更新：2026/12/26</p>
+  </footer>
+
+  <!-- Toast 通知訊息 -->
+  <div id="toast" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm z-50 bg-[#4A4540] text-white text-xs sm:text-sm px-4 py-3 rounded-2xl shadow-xl flex items-center justify-center sm:justify-start gap-2 hidden">
+    <span id="toastText"></span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 0. 六大專屬可愛扁平 SVG 圖示庫
+    // =========================================================================
+    const TAB_ICONS = {
+      asset: `<svg class="w-full h-full" viewBox="0 0 36 36" fill="none">
+        <rect x="6" y="11" width="24" height="19" rx="5" fill="#FFFDF9" stroke="#4D5E56" stroke-width="1.8"/>
+        <path d="M13 11V8.5C13 7.4 13.9 6.5 15 6.5H21C22.1 6.5 23 7.4 23 8.5V11" stroke="#4D5E56" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M18 16.5V24.5M14 20.5H22" stroke="#7A9086" stroke-width="3" stroke-linecap="round"/>
+      </svg>`,
+      perdiem: `<svg class="w-full h-full" viewBox="0 0 36 36" fill="none">
+        <circle cx="17" cy="19" r="11" fill="#FFFDF9" stroke="#4B6070" stroke-width="1.8"/>
+        <ellipse cx="17" cy="19" rx="5.5" ry="11" stroke="#7B96AB" stroke-width="1.5"/>
+        <path d="M6.5 19H27.5" stroke="#7B96AB" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M23 9L30 7L27 14L24.5 11.5L23 9Z" fill="#DFA2A2" stroke="#4B6070" stroke-width="1.2" stroke-linejoin="round"/>
+      </svg>`,
+      tax: `<svg class="w-full h-full" viewBox="0 0 36 36" fill="none">
+        <rect x="6" y="7" width="18" height="22" rx="3.5" fill="#FFFDF9" stroke="#6E5A45" stroke-width="1.8"/>
+        <path d="M10 13H19M10 18H17" stroke="#B59A7E" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="23.5" cy="23.5" r="5" fill="#F5F1EC" stroke="#6E5A45" stroke-width="1.8"/>
+        <path d="M27.2 27.2L30.5 30.5" stroke="#6E5A45" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>`,
+      budget: `<svg class="w-full h-full" viewBox="0 0 36 36" fill="none">
+        <rect x="8" y="6" width="20" height="24" rx="5" fill="#FFFDF9" stroke="#5C4F63" stroke-width="1.8"/>
+        <rect x="11.5" y="9.5" width="13" height="5.5" rx="2" fill="#EAE2EE" stroke="#96869E" stroke-width="1.2"/>
+        <circle cx="13" cy="19.5" r="1.6" fill="#96869E"/><circle cx="18" cy="19.5" r="1.6" fill="#96869E"/><circle cx="23" cy="19.5" r="1.6" fill="#DFA2A2"/>
+        <circle cx="13" cy="24.5" r="1.6" fill="#96869E"/><circle cx="18" cy="24.5" r="1.6" fill="#96869E"/><circle cx="23" cy="24.5" r="1.6" fill="#9EB8A6"/>
+      </svg>`,
+      closing: `<svg class="w-full h-full" viewBox="0 0 36 36" fill="none">
+        <rect x="6" y="10" width="24" height="20" rx="5" fill="#FFFDF9" stroke="#6B4E4B" stroke-width="1.8"/>
+        <path d="M6 15.5H30" stroke="#B08D8A" stroke-width="1.8"/>
+        <path d="M12 7V12M24 7V12" stroke="#6B4E4B" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="24" cy="23.5" r="5" fill="#F7ECEB" stroke="#8E6C69" stroke-width="1.5"/>
+        <path d="M24 21.5V23.8L25.5 24.8" stroke="#8E6C69" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>`,
+      roster: `<svg class="w-full h-full" viewBox="0 0 36 36" fill="none">
+        <rect x="6" y="11" width="24" height="17" rx="6" fill="#FFFDF9" stroke="#6E654B" stroke-width="1.8"/>
+        <path d="M12 11V9.5C12 8.1 13.1 7 14.5 7H21.5C22.9 7 24 8.1 24 9.5V11" stroke="#6E654B" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="13.5" cy="19.5" r="3.4" fill="#DFA2A2"/>
+        <circle cx="22.5" cy="19.5" r="3.4" fill="#9EB8A6"/>
+      </svg>`
+    };
+
+    const TAB_META = {
+      asset:   { label: '固定資產', color: '#7A9086', activeText: '#4D5E56', activeBg: '#EFF3F1' },
+      perdiem: { label: '國外日支', color: '#7B96AB', activeText: '#4B6070', activeBg: '#EFF3F6' },
+      tax:     { label: '查準規定', color: '#B59A7E', activeText: '#6E5A45', activeBg: '#F6F2EC' },
+      budget:  { label: '116預算手冊', color: '#96869E', activeText: '#5C4F63', activeBg: '#F3EFF5' },
+      closing: { label: '每月關帳', color: '#B08D8A', activeText: '#6B4E4B', activeBg: '#F7F1F0' },
+      roster:  { label: '輪班／值日表', color: '#A69B7C', activeText: '#5F5640', activeBg: '#F4F1EA' }
+    };
+
+    // =========================================================================
+    // 1. 內建資料區（支援下載更新版 HTML 時自動替換）
+    // =========================================================================
+    /*__EMBEDDED_ASSET_START__*/
+    const DEFAULT_ASSET_DATA = [
+      { name: "烤燈(BL-20-A)", subject: "醫療設備", vendor: "吉瑞祥實業有限公司" },
+      { name: "遠紅外線治療儀(TY-101F)", subject: "醫療設備", vendor: "寬譜醫學科技股份有限公司" },
+      { name: "筆記型電腦(ThinkPad E14)", subject: "資訊設備", vendor: "聯想科技股份有限公司" },
+      { name: "雷射印表機(HP M404dn)", subject: "資訊設備", vendor: "惠普台灣股份有限公司" },
+      { name: "系統辦公桌椅組", subject: "生財器具", vendor: "震旦行股份有限公司" },
+      { name: "血液分析儀(XN-1000)", subject: "醫療設備", vendor: "台灣希森美康股份有限公司" },
+      { name: "冷氣機(變頻分離式 5kW)", subject: "雜項設備", vendor: "和泰興業股份有限公司" }
+    ];
+    /*__EMBEDDED_ASSET_END__*/
+
+    /*__EMBEDDED_PERDIEM_START__*/
+    const DEFAULT_PERDIEM_DATA = [
+      { region: "東北亞", country: "日本", city: "東京", rate115: 250, rate116: 270 },
+      { region: "東北亞", country: "韓國", city: "首爾", rate115: 220, rate116: 235 },
+      { region: "北美洲", country: "美國", city: "紐約", rate115: 320, rate116: 350 },
+      { region: "歐洲", country: "英國", city: "倫敦", rate115: 310, rate116: 330 },
+      { region: "東南亞", country: "新加坡", city: "新加坡", rate115: 260, rate116: 275 }
+    ];
+    /*__EMBEDDED_PERDIEM_END__*/
+
+    /*__EMBEDDED_TAX_START__*/
+    const DEFAULT_TAX_DATA = [
+      { article: "第1條", title: "法令依據", content: "本準則依所得稅法第八十條第五項規定訂定之。" },
+      { article: "第74條", title: "伙食費", content: "營利事業及執行業務者列支之伙食費，應檢具合法憑證。員工伙食費每人每月免計入薪資所得額度依規定辦理。" },
+      { article: "第77條之一", title: "修繕費與資本支出", content: "修繕費支出凡足以增加原有資產之價值或效能者，應作為資本支出；其購置固定資產耐用年數不及二年，或支出金額不超過新臺幣八萬元者，得以成本列支。" }
+    ];
+    /*__EMBEDDED_TAX_END__*/
+
+    /*__EMBEDDED_BUDGET_START__*/
+    const DEFAULT_BUDGET_DATA = [
+      { code: "1305", category: "資本支出", name: "醫療儀器設備", unit: "醫工組/各科室", desc: "購置單價達資本化門檻且耐用年限二年以上之醫療專用設備。" },
+      { code: "5101", category: "收入", name: "門診醫療收入", unit: "醫務部", desc: "門診診察、檢驗、檢查及藥品調劑等相關收入。" },
+      { code: "610201", category: "費用支出", name: "藥品費", unit: "藥劑部", desc: "醫療作業所需之內服、外用及注射藥品耗用成本。" },
+      { code: "6204", category: "費用支出", name: "資訊設備維護費", unit: "資訊室", desc: "院內伺服器、網路設備及商用軟體年度維護合約支出。" }
+    ];
+    /*__EMBEDDED_BUDGET_END__*/
+
+    /*__EMBEDDED_CLOSING_START__*/
+    const DEFAULT_CLOSING_DATA = [
+      { month: "116 年 2 月", date: "2027-03-10", note: "含春節連假後帳務彙整，請提前完成請購核銷" },
+      { month: "116 年 3 月", date: "2027-04-12", note: "第一季季底關帳，注意折舊與應計項目" },
+      { month: "116 年 4 月", date: "2027-05-10", note: "常態關帳時程" },
+      { month: "116 年 5 月", date: "2027-06-10", note: "常態關帳時程" },
+      { month: "116 年 6 月", date: "2027-07-12", note: "半年度結算關帳，配合盤點差異調整" },
+      { month: "116 年 7 月", date: "2027-08-10", note: "116 學年度起始月關帳" }
+    ];
+    /*__EMBEDDED_CLOSING_END__*/
+
+    /*__EMBEDDED_ROSTER_START__*/
+    const DEFAULT_ROSTER_DATA = {
+      lunchList: ["宇綾", "佳穎", "怡君", "雅婷", "詩涵", "珮瑜", "郁婷", "思妤"],
+      lunchIndex: 0,
+      lunchStatus: "尚未訂餐",
+      dutyList: ["宇綾", "佳穎", "怡君", "雅婷", "詩涵", "珮瑜", "郁婷", "思妤"],
+      dutyAnchorMonday: "2026-12-21",
+      dutyWeekOffset: 0,
+      skipWeeks: {
+        "2027-02-08": "農曆春節連假"
+      },
+      swaps: {}
+    };
+    /*__EMBEDDED_ROSTER_END__*/
+
+    const STORAGE_KEYS = {
+      asset: "acct_hub_v1_asset",
+      perdiem: "acct_hub_v1_perdiem",
+      tax: "acct_hub_v1_tax",
+      budget: "acct_hub_v1_budget",
+      closing: "acct_hub_v1_closing",
+      roster: "acct_hub_v1_roster"
+    };
+
+    // =========================================================================
+    // 2. 狀態管理與安全工具
+    // =========================================================================
+    const state = {
+      activeTab: "roster",
+      adminUnlocked: false,
+      secretClickCount: 0,
+      assetFilterCategory: "全部",
+      budgetFilterCategory: "全部",
+      pendingImportRows: null,
+      swapModal: {
+        sourceOffset: null,
+        mode: "swap",
+        lastNotice: ""
+      },
+      data: {
+        asset: loadJson(STORAGE_KEYS.asset, DEFAULT_ASSET_DATA),
+        perdiem: loadJson(STORAGE_KEYS.perdiem, DEFAULT_PERDIEM_DATA),
+        tax: loadJson(STORAGE_KEYS.tax, DEFAULT_TAX_DATA),
+        budget: loadJson(STORAGE_KEYS.budget, DEFAULT_BUDGET_DATA),
+        closing: loadJson(STORAGE_KEYS.closing, DEFAULT_CLOSING_DATA),
+        roster: normalizeRoster(loadJson(STORAGE_KEYS.roster, DEFAULT_ROSTER_DATA))
+      }
+    };
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return clone(fallback);
+        return JSON.parse(raw);
+      } catch (err) {
+        console.warn("讀取本機快取失敗，改用預設資料：", key, err);
+        return clone(fallback);
+      }
+    }
+
+    function saveJson(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (err) {
+        console.error("寫入本機快取失敗：", err);
+        showToast("本機儲存空間不足或受限");
+      }
+    }
+
+    function clone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function normalizeRoster(raw) {
+      const base = clone(DEFAULT_ROSTER_DATA);
+      if (!raw || typeof raw !== "object") return base;
+      const lunchList = Array.isArray(raw.lunchList) && raw.lunchList.length ? raw.lunchList : base.lunchList;
+      const dutyList = Array.isArray(raw.dutyList) && raw.dutyList.length ? raw.dutyList : base.dutyList;
+      return {
+        lunchList,
+        lunchIndex: Number.isInteger(raw.lunchIndex) ? ((raw.lunchIndex % lunchList.length) + lunchList.length) % lunchList.length : 0,
+        lunchStatus: ["尚未訂餐", "統計中", "已訂購完成"].includes(raw.lunchStatus) ? raw.lunchStatus : "尚未訂餐",
+        dutyList,
+        dutyAnchorMonday: typeof raw.dutyAnchorMonday === "string" ? raw.dutyAnchorMonday : base.dutyAnchorMonday,
+        dutyWeekOffset: Number.isInteger(raw.dutyWeekOffset) ? raw.dutyWeekOffset : 0,
+        skipWeeks: raw.skipWeeks && typeof raw.skipWeeks === "object" ? raw.skipWeeks : clone(base.skipWeeks),
+        swaps: raw.swaps && typeof raw.swaps === "object" ? raw.swaps : {}
+      };
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      const text = document.getElementById("toastText");
+      text.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 2600);
+    }
+
+    function copyText(text, successMsg = "已複製到剪貼簿") {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(successMsg);
+      } catch {
+        showToast("複製失敗，請手動選取文字");
+      }
+    }
+
+    // =========================================================================
+    // 3. 日期與值日生排程引擎（含整週連假停排順延＋調班／代班）
+    // =========================================================================
+    function parseIsoDate(isoStr) {
+      const [y, m, d] = String(isoStr).split("-").map(Number);
+      return new Date(y, (m || 1) - 1, d || 1, 0, 0, 0, 0);
+    }
+
+    function formatIsoDate(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function getCurrentMonday() {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const day = today.getDay(); // 0=Sun, 1=Mon...
+      const diff = day === 0 ? -6 : 1 - day;
+      return new Date(today.getFullYear(), today.getMonth(), today.getDate() + diff);
+    }
+
+    function addDays(dateObj, days) {
+      return new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate() + days);
+    }
+
+    function diffWeeks(mondayA, mondayB) {
+      const msPerWeek = 7 * 24 * 60 * 60 * 1000;
+      return Math.round((mondayA.getTime() - mondayB.getTime()) / msPerWeek);
+    }
+
+    /**
+     * 計算從基準週起算、跨越指定範圍的每週值日生資訊。
+     * 遇 skipWeeks 的週一則標記為停排，且不消耗輪值序號（順延至下一上班週）。
+     */
+    function buildDutySchedule(startOffset, count) {
+      const roster = state.data.roster;
+      const anchor = parseIsoDate(roster.dutyAnchorMonday);
+      const currentMon = getCurrentMonday();
+      const baseOffset = diffWeeks(currentMon, anchor);
+
+      const minOffset = Math.min(baseOffset - 8, startOffset - 4);
+      const maxOffset = startOffset + count + 4;
+
+      const list = roster.dutyList.length ? roster.dutyList : ["宇綾"];
+      let workCounter = 0;
+      const mapByOffset = new Map();
+
+      for (let off = minOffset; off <= maxOffset; off++) {
+        const mon = addDays(anchor, off * 7);
+        const fri = addDays(mon, 4);
+        const isoMon = formatIsoDate(mon);
+        const skipReason = roster.skipWeeks[isoMon] || "";
+        const isSkip = Boolean(skipReason);
+
+        let basePerson = null;
+        if (!isSkip) {
+          const idx = ((workCounter % list.length) + list.length) % list.length;
+          basePerson = list[idx];
+          workCounter++;
+        }
+
+        const swapRecord = roster.swaps[isoMon] || null;
+        let effectivePerson = basePerson;
+        let tag = "";
+
+        if (!isSkip && swapRecord) {
+          if (swapRecord.type === "cover" && swapRecord.coverBy) {
+            effectivePerson = swapRecord.coverBy;
+            tag = `代班（原 ${basePerson}）`;
+          } else if (swapRecord.type === "swap" && swapRecord.swapWith) {
+            effectivePerson = swapRecord.swapWith;
+            tag = `調班（原 ${basePerson}）`;
+          }
+        }
+
+        mapByOffset.set(off, {
+          offset: off,
+          isoMonday: isoMon,
+          rangeLabel: `${mon.getMonth() + 1}/${mon.getDate()}～${fri.getMonth() + 1}/${fri.getDate()}`,
+          isCurrentWeek: off === baseOffset,
+          isSkip,
+          skipReason,
+          basePerson,
+          person: effectivePerson,
+          tag,
+          note: swapRecord?.note || ""
+        });
+      }
+
+      // 處理兩週互換的雙向顯示（若 A 與 B 互換，則兩週皆呈現互換後人員）
+      const swapsEntries = Object.entries(roster.swaps);
+      for (const [isoMon, rec] of swapsEntries) {
+        if (rec?.type === "swap" && rec.targetIsoMonday) {
+          const itemA = [...mapByOffset.values()].find(x => x.isoMonday === isoMon);
+          const itemB = [...mapByOffset.values()].find(x => x.isoMonday === rec.targetIsoMonday);
+          if (itemA && itemB && !itemA.isSkip && !itemB.isSkip) {
+            itemA.person = rec.swapWith || itemB.basePerson;
+            itemA.tag = `互換（原 ${itemA.basePerson}）`;
+            itemA.note = rec.note || itemA.note;
+          }
+        }
+      }
+
+      const result = [];
+      for (let off = startOffset; off < startOffset + count; off++) {
+        result.push(mapByOffset.get(off));
+      }
+      return { items: result, baseOffset, allMap: mapByOffset };
+    }
+
+    // =========================================================================
+    // 4. 介面初始化與分頁切換
+    // =========================================================================
+    function initIconsAndTabs() {
+      const heroMap = {
+        heroIconAsset: "asset",
+        heroIconPerDiem: "perdiem",
+        heroIconTax: "tax",
+        heroIconBudget: "budget",
+        heroIconClosing: "closing",
+        heroIconRoster: "roster"
+      };
+      Object.entries(heroMap).forEach(([id, key]) => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = TAB_ICONS[key];
+      });
+
+      const coverGrid = document.getElementById("coverModuleGrid");
+      if (coverGrid) {
+        coverGrid.innerHTML = Object.entries(TAB_META).map(([key, meta]) => `
+          <button type="button" data-cover-tab="${key}" class="cover-card group text-left p-3 rounded-2xl border border-[#EAE5DD] bg-white hover:bg-[#FAF8F5] transition cursor-pointer flex flex-col gap-2">
+            <span class="w-10 h-10 rounded-xl flex items-center justify-center shadow-xs" style="background:${meta.activeBg}">
+              <span class="w-7 h-7 inline-flex">${TAB_ICONS[key]}</span>
+            </span>
+            <div>
+              <div class="text-xs sm:text-sm font-bold text-[#4A4540] group-hover:translate-x-0.5 transition-transform">${escapeHtml(meta.label)}</div>
+              <div class="text-[11px] text-[#8C837A]">快速開啟</div>
+            </div>
+          </button>
+        `).join("");
+        coverGrid.querySelectorAll(".cover-card").forEach(btn => {
+          btn.addEventListener("click", () => switchTab(btn.dataset.coverTab));
+        });
+      }
+      document.getElementById("coverJumpRosterBtn")?.addEventListener("click", () => switchTab("roster"));
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const key = btn.dataset.tab;
+        const meta = TAB_META[key];
+        if (meta) {
+          btn.innerHTML = `<span class="w-5 h-5 inline-flex shrink-0">${TAB_ICONS[key]}</span><span>${escapeHtml(meta.label)}</span>`;
+        }
+        btn.addEventListener("click", () => switchTab(key));
+      });
+    }
+
+    function applyTabChrome(tab) {
+      const validTab = TAB_META[tab] ? tab : "roster";
+      const meta = TAB_META[validTab];
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const key = btn.dataset.tab;
+        const itemMeta = TAB_META[key];
+        if (!itemMeta) return;
+        const isActive = key === validTab;
+        btn.style.borderColor = isActive ? itemMeta.color : "transparent";
+        btn.style.color = isActive ? itemMeta.activeText : "#8C837A";
+        btn.style.backgroundColor = isActive ? itemMeta.activeBg : "transparent";
+        btn.classList.toggle("font-bold", isActive);
+        btn.classList.toggle("font-medium", !isActive);
+      });
+
+      const iconBox = document.getElementById("headerIconBox");
+      const customIconSrc = iconBox?.dataset?.iconSrc;
+      if (iconBox) {
+        iconBox.style.backgroundColor = meta.color;
+        if (customIconSrc) {
+          iconBox.innerHTML = `<img src="${escapeHtml(customIconSrc)}" alt="會計室圖示" class="w-full h-full object-cover" onerror="this.closest('#headerIconBox').innerHTML='<span class=\\'inline-flex w-7 h-7\\'>' + TAB_ICONS['${validTab}'] + '</span>'">`;
+        } else {
+          iconBox.innerHTML = `<span class="inline-flex w-7 h-7">${TAB_ICONS[validTab]}</span>`;
+        }
+      }
+
+      const badge = document.getElementById("dataSourceBadge");
+      if (badge) {
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full" style="background:${meta.color}"></span>${escapeHtml(meta.label)}`;
+      }
+      const importLabel = document.getElementById("importTargetTabLabel");
+      if (importLabel) importLabel.textContent = meta.label;
+    }
+
+    function switchTab(tab) {
+      const validTab = TAB_META[tab] ? tab : "roster";
+      state.activeTab = validTab;
+      state.pendingImportRows = null;
+      document.getElementById("importPreviewBox")?.classList.add("hidden");
+
+      const viewMap = {
+        asset: "assetView",
+        perdiem: "perDiemView",
+        tax: "taxView",
+        budget: "budgetView",
+        closing: "closingView",
+        roster: "rosterView"
+      };
+
+      Object.entries(viewMap).forEach(([key, id]) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle("hidden", key !== validTab);
+      });
+
+      applyTabChrome(validTab);
+    }
+
+    function checkAdminUnlock() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("admin") === "1") {
+        unlockAdmin();
+      }
+      const trigger = () => {
+        state.secretClickCount++;
+        if (state.secretClickCount >= 5 && !state.adminUnlocked) {
+          unlockAdmin();
+        }
+      };
+      document.getElementById("brandTitleArea").addEventListener("click", trigger);
+      document.getElementById("dataSourceBadge").addEventListener("click", trigger);
+    }
+
+    function unlockAdmin() {
+      state.adminUnlocked = true;
+      document.getElementById("toggleImportBtn").classList.remove("hidden");
+      showToast("已解鎖管理員資料維護面板");
+    }
+
+    // =========================================================================
+    // 5. 各分頁渲染邏輯
+    // =========================================================================
+    function renderClosingBannerAndView() {
+      const rows = state.data.closing || [];
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+      const enriched = rows.map(item => {
+        const target = parseIsoDate(item.date);
+        const diffDays = Math.round((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+        return { ...item, target, diffDays };
+      });
+
+      const upcoming = enriched.find(x => x.diffDays >= 0) || enriched[enriched.length - 1];
+      const banner = document.getElementById("closingBanner");
+
+      if (upcoming) {
+        const isUrgent = upcoming.diffDays <= 3;
+        banner.className = isUrgent
+          ? "border-t border-[#E6CACA] px-4 py-2 text-xs sm:text-sm flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 transition-colors bg-[#F9EFEF] text-[#9A5B5B] font-semibold"
+          : "border-t border-[#EAE5DD] px-4 py-2 text-xs sm:text-sm flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 transition-colors bg-[#F7F1F0] text-[#6B4E4B]";
+        banner.innerHTML = `
+          <span>📌 下次關帳（${escapeHtml(upcoming.month)}）：<strong>${escapeHtml(upcoming.date)}</strong></span>
+          <span>｜距離截止還有 <strong>${upcoming.diffDays}</strong> 天</span>
+        `;
+
+        document.getElementById("closingHeroMonth").textContent = upcoming.month;
+        document.getElementById("closingHeroDate").textContent = `截止日期：${upcoming.date}（${upcoming.note || "請依時程完成核銷"}）`;
+        document.getElementById("closingHeroDays").textContent = `${upcoming.diffDays}天`;
+      }
+
+      document.getElementById("closingCount").textContent = String(enriched.length);
+      const grid = document.getElementById("closingGrid");
+      grid.innerHTML = enriched.map(item => {
+        const isPast = item.diffDays < 0;
+        const isUpcoming = upcoming && item.date === upcoming.date;
+        const borderClass = isUpcoming ? "ring-2 ring-[#B08D8A]" : "";
+        return `
+          <div class="morandi-card rounded-2xl p-4 space-y-2 ${borderClass} ${isPast ? "opacity-65" : ""}">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-[#4A4540]">${escapeHtml(item.month)}</span>
+              <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold ${isPast ? "bg-[#EFECE6] text-[#8C837A]" : isUpcoming ? "bg-[#F7ECEB] text-[#8E6C69]" : "bg-[#FAF8F5] text-[#6B635B]"}">
+                ${isPast ? "已截止" : item.diffDays === 0 ? "今日截止" : `${item.diffDays} 天後`}
+              </span>
+            </div>
+            <div class="text-base font-mono font-bold text-[#8E6C69]">${escapeHtml(item.date)}</div>
+            <p class="text-xs text-[#7A7269] leading-relaxed">${escapeHtml(item.note || "")}</p>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function downloadClosingIcs() {
+      const rows = state.data.closing || [];
+      if (!rows.length) return showToast("無關帳時程可匯出");
+      const lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Accounting Hub//Closing Schedule//ZH"
+      ];
+      rows.forEach((item, idx) => {
+        const compact = String(item.date).replace(/-/g, "");
+        lines.push(
+          "BEGIN:VEVENT",
+          `UID:closing-${compact}-${idx}@acct-hub`,
+          `DTSTART;VALUE=DATE:${compact}`,
+          `SUMMARY:會計室關帳日（${item.month}）`,
+          `DESCRIPTION:${item.note || "每月關帳截止日"}`,
+          "END:VEVENT"
+        );
+      });
+      lines.push("END:VCALENDAR");
+      const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+      triggerDownload(blob, "會計室關帳時程.ics");
+      showToast("已下載 .ics 行事曆檔案");
+    }
+
+    function renderAssetView() {
+      const q = document.getElementById("assetSearchInput").value.trim().toLowerCase();
+      const rows = state.data.asset || [];
+      const categories = ["全部", ...Array.from(new Set(rows.map(r => r.subject).filter(Boolean)))];
+
+      const chipsEl = document.getElementById("assetCategoryChips");
+      chipsEl.innerHTML = categories.map(cat => {
+        const active = state.assetFilterCategory === cat;
+        return `<button type="button" data-cat="${escapeHtml(cat)}" class="asset-chip px-3 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${active ? "bg-white text-[#4D5E56] shadow-sm" : "bg-white/20 text-white hover:bg-white/30"}">${escapeHtml(cat)}</button>`;
+      }).join("");
+
+      chipsEl.querySelectorAll(".asset-chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.assetFilterCategory = btn.dataset.cat;
+          renderAssetView();
+        });
+      });
+
+      const filtered = rows.filter(r => {
+        const matchCat = state.assetFilterCategory === "全部" || r.subject === state.assetFilterCategory;
+        if (!matchCat) return false;
+        if (!q) return true;
+        return [r.subject, r.name, r.vendor].some(v => String(v || "").toLowerCase().includes(q));
+      });
+
+      document.getElementById("assetTotalCount").textContent = String(rows.length);
+      document.getElementById("assetFilteredCount").textContent = String(filtered.length);
+      document.getElementById("assetActiveFilterHint").textContent = state.assetFilterCategory === "全部" ? "" : `分類：${state.assetFilterCategory}`;
+
+      const tbody = document.getElementById("assetResultsBody");
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="3" class="py-10 text-center text-[#8C837A]">查無符合條件的固定資產</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.map(r => `
+        <tr class="hover:bg-[#FAF8F5]">
+          <td class="py-3 px-4 whitespace-nowrap"><span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#EFF3F1] text-[#4D5E56]">${escapeHtml(r.subject)}</span></td>
+          <td class="py-3 px-4 font-medium text-[#4A4540]">${escapeHtml(r.name)}</td>
+          <td class="py-3 px-4 text-[#6B635B]">${escapeHtml(r.vendor)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderPerDiemView() {
+      const q = document.getElementById("pdSearchInput").value.trim().toLowerCase();
+      const rows = state.data.perdiem || [];
+      const filtered = rows.filter(r => {
+        if (!q) return true;
+        return [r.region, r.country, r.city].some(v => String(v || "").toLowerCase().includes(q));
+      });
+
+      const tbody = document.getElementById("pdResultsBody");
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-[#8C837A]">查無符合條件的國家或城市</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.map(r => {
+        const diff = Number(r.rate116 || 0) - Number(r.rate115 || 0);
+        const diffText = diff > 0 ? `+${diff}` : diff < 0 ? `${diff}` : "持平";
+        const diffClass = diff > 0 ? "bg-[#F7ECEB] text-[#9C6662]" : "bg-[#EFF3F6] text-[#4B6070]";
+        return `
+          <tr class="hover:bg-[#FAF8F5]">
+            <td class="py-3 px-4 text-xs text-[#6B635B] whitespace-nowrap">${escapeHtml(r.region)}</td>
+            <td class="py-3 px-4 font-medium text-[#4A4540]">${escapeHtml(r.country)}</td>
+            <td class="py-3 px-4 text-[#4A4540]">${escapeHtml(r.city)}</td>
+            <td class="py-3 px-4 text-right font-mono text-[#6B635B]">$${escapeHtml(r.rate115)}</td>
+            <td class="py-3 px-4 text-right font-mono font-bold text-[#4B6070]">$${escapeHtml(r.rate116)}</td>
+            <td class="py-3 px-4 text-center"><span class="inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${diffClass}">${diffText}</span></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function normalizeArticleQuery(q) {
+      const chineseMap = { "一": "1", "二": "2", "三": "3", "四": "4", "五": "5", "六": "6", "七": "7", "八": "8", "九": "9", "十": "10" };
+      const cleaned = q.replace(/^第|條$/g, "").trim();
+      return chineseMap[cleaned] || cleaned;
+    }
+
+    function renderTaxView() {
+      const rawQ = document.getElementById("taxSearchInput").value.trim();
+      const q = rawQ.toLowerCase();
+      const normNum = normalizeArticleQuery(rawQ);
+      const rows = state.data.tax || [];
+
+      const filtered = rows.filter(r => {
+        if (!q) return true;
+        const artDigits = String(r.article || "").replace(/[^\d]/g, "");
+        const matchNum = normNum && /^\d+$/.test(normNum) && artDigits === normNum;
+        return matchNum || [r.article, r.title, r.content].some(v => String(v || "").toLowerCase().includes(q));
+      });
+
+      const listEl = document.getElementById("taxResultsList");
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="morandi-card rounded-3xl p-8 text-center text-sm text-[#8C837A]">查無符合的查核準則條文</div>`;
+        return;
+      }
+      listEl.innerHTML = filtered.map(r => `
+        <article class="morandi-card rounded-2xl p-4 sm:p-5 space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#F6F2EC] text-[#6E5A45]">${escapeHtml(r.article)}</span>
+            <h3 class="text-sm sm:text-base font-bold text-[#4A4540]">${escapeHtml(r.title)}</h3>
+          </div>
+          <p class="text-xs sm:text-sm text-[#5E5750] leading-relaxed">${escapeHtml(r.content)}</p>
+        </article>
+      `).join("");
+    }
+
+    function renderBudgetView() {
+      const q = document.getElementById("budgetSearchInput").value.trim().toLowerCase();
+      const rows = state.data.budget || [];
+      const categories = ["全部", ...Array.from(new Set(rows.map(r => r.category).filter(Boolean)))];
+
+      const chipsEl = document.getElementById("budgetCategoryChips");
+      chipsEl.innerHTML = categories.map(cat => {
+        const active = state.budgetFilterCategory === cat;
+        return `<button type="button" data-cat="${escapeHtml(cat)}" class="budget-chip px-3 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${active ? "bg-white text-[#5C4F63] shadow-sm" : "bg-white/20 text-white hover:bg-white/30"}">${escapeHtml(cat)}</button>`;
+      }).join("");
+
+      chipsEl.querySelectorAll(".budget-chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.budgetFilterCategory = btn.dataset.cat;
+          renderBudgetView();
+        });
+      });
+
+      const filtered = rows.filter(r => {
+        const matchCat = state.budgetFilterCategory === "全部" || r.category === state.budgetFilterCategory;
+        if (!matchCat) return false;
+        if (!q) return true;
+        return [r.code, r.category, r.name, r.unit, r.desc].some(v => String(v || "").toLowerCase().includes(q));
+      });
+
+      const listEl = document.getElementById("budgetResultsList");
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="morandi-card rounded-3xl p-8 text-center text-sm text-[#8C837A]">查無符合的預算科目</div>`;
+        return;
+      }
+      listEl.innerHTML = filtered.map(r => `
+        <article class="morandi-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-lg bg-[#F3EFF5] text-[#5C4F63]">${escapeHtml(r.code)}</span>
+              <span class="text-xs px-2 py-0.5 rounded-full bg-[#FAF8F5] border border-[#EAE5DD] text-[#6B635B]">${escapeHtml(r.category)}</span>
+              <h3 class="text-sm sm:text-base font-bold text-[#4A4540]">${escapeHtml(r.name)}</h3>
+            </div>
+            <p class="text-xs sm:text-sm text-[#5E5750] leading-relaxed">${escapeHtml(r.desc)}</p>
+          </div>
+          <div class="text-xs text-[#8C837A] shrink-0">權責：${escapeHtml(r.unit || "-")}</div>
+        </article>
+      `).join("");
+    }
+
+    // =========================================================================
+    // 6. 分頁 6：輪班／值日表渲染與互動
+    // =========================================================================
+    function renderRosterView() {
+      const roster = state.data.roster;
+      const list = roster.lunchList;
+      const currIdx = ((roster.lunchIndex % list.length) + list.length) % list.length;
+      const nextIdx = (currIdx + 1) % list.length;
+
+      document.getElementById("lunchCurrentName").textContent = list[currIdx] || "--";
+      document.getElementById("lunchNextName").textContent = list[nextIdx] || "--";
+      document.getElementById("lunchStatusSelect").value = roster.lunchStatus;
+
+      const lunchGrid = document.getElementById("lunchGrid");
+      lunchGrid.innerHTML = list.map((name, i) => {
+        const isCurr = i === currIdx;
+        return `
+          <button type="button" data-idx="${i}" class="lunch-card text-left p-3 rounded-2xl border transition cursor-pointer ${isCurr ? "bg-[#F4F1EA] border-[#A69B7C] ring-2 ring-[#A69B7C]/40" : "bg-white border-[#EAE5DD] hover:bg-[#FAF8F5]"}">
+            <div class="flex items-center justify-between text-[11px] text-[#8C837A]">
+              <span>#${i + 1}</span>
+              ${isCurr ? `<span class="px-2 py-0.5 rounded-full bg-[#A69B7C] text-white font-semibold">輪值中</span>` : ""}
+            </div>
+            <div class="text-sm sm:text-base font-bold text-[#4A4540] mt-1">${escapeHtml(name)}</div>
+          </button>
+        `;
+      }).join("");
+
+      lunchGrid.querySelectorAll(".lunch-card").forEach(card => {
+        card.addEventListener("click", () => {
+          roster.lunchIndex = Number(card.dataset.idx);
+          saveJson(STORAGE_KEYS.roster, roster);
+          renderRosterView();
+          showToast(`已指定 ${list[roster.lunchIndex]} 為目前午餐輪值`);
+        });
+      });
+
+      // 值日生時程（從目前瀏覽週起算 12 週）
+      const schedule = buildDutySchedule(roster.dutyWeekOffset, 12);
+      const activeItem = schedule.items[0];
+      const nextWorkItem = schedule.items.slice(1).find(x => !x.isSkip);
+
+      const dutyHeroCard = document.getElementById("dutyHeroCard");
+      if (activeItem?.isSkip) {
+        dutyHeroCard.className = "bg-gradient-to-br from-[#B08D8A] to-[#8E6C69] rounded-3xl p-5 sm:p-6 text-white shadow-sm flex flex-col justify-between gap-4 transition-colors duration-300";
+        document.getElementById("dutyHeroLabel").textContent = "整週連假停排";
+        document.getElementById("dutyCurrentName").textContent = activeItem.skipReason || "停排";
+      } else {
+        dutyHeroCard.className = "bg-gradient-to-br from-[#88968F] to-[#697871] rounded-3xl p-5 sm:p-6 text-white shadow-sm flex flex-col justify-between gap-4 transition-colors duration-300";
+        document.getElementById("dutyHeroLabel").textContent = roster.dutyWeekOffset === 0 ? "本週值日生" : `第 ${roster.dutyWeekOffset > 0 ? "+" + roster.dutyWeekOffset : roster.dutyWeekOffset} 週值日生`;
+        document.getElementById("dutyCurrentName").textContent = activeItem?.person || "--";
+      }
+      document.getElementById("dutyHeroWeekRange").textContent = activeItem ? `${activeItem.isoMonday}（${activeItem.rangeLabel}）` : "--";
+      document.getElementById("dutyNextName").textContent = nextWorkItem?.person || "--";
+
+      const swapCount = Object.keys(roster.swaps || {}).length;
+      document.getElementById("swapCountBadge").textContent = `目前調班紀錄：${swapCount} 筆`;
+
+      const listEl = document.getElementById("dutyScheduleList");
+      listEl.innerHTML = schedule.items.map(item => {
+        if (item.isSkip) {
+          return `
+            <div class="p-3.5 rounded-2xl bg-[#F9EFEF] border border-[#E6CACA] flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-3">
+                <span class="text-xs font-mono text-[#9C6662] font-semibold">${escapeHtml(item.isoMonday)}</span>
+                <span class="text-xs text-[#9C6662]">(${escapeHtml(item.rangeLabel)})</span>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#B08D8A] text-white">停排</span>
+                <span class="text-sm font-bold text-[#8E6C69]">${escapeHtml(item.skipReason)}</span>
+              </div>
+              <span class="text-xs text-[#9C6662]">順序自動順延</span>
+            </div>
+          `;
+        }
+        const hasSwap = Boolean(roster.swaps[item.isoMonday]);
+        return `
+          <div class="p-3.5 rounded-2xl border flex flex-wrap items-center justify-between gap-2 ${item.isCurrentWeek ? "bg-[#F4F1EA] border-[#A69B7C]" : "bg-[#FAF8F5] border-[#EAE5DD]"}">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span class="text-xs font-mono text-[#6B635B] font-semibold">${escapeHtml(item.isoMonday)}</span>
+              <span class="text-xs text-[#8C837A]">(${escapeHtml(item.rangeLabel)})</span>
+              ${item.isCurrentWeek ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#7A9086] text-white">本週</span>` : ""}
+              <span class="text-sm sm:text-base font-bold text-[#4A4540]">${escapeHtml(item.person)}</span>
+              ${item.tag ? `<span class="text-xs px-2 py-0.5 rounded-full bg-[#EFECE6] text-[#6E644C]">${escapeHtml(item.tag)}</span>` : ""}
+              ${item.note ? `<span class="text-xs text-[#8C837A]">· ${escapeHtml(item.note)}</span>` : ""}
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-offset="${item.offset}" class="open-swap-btn px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#DCD4C9] bg-white hover:bg-[#F3EFEA] text-[#5E5750] cursor-pointer">調班／代班</button>
+              ${hasSwap ? `<button type="button" data-iso="${item.isoMonday}" class="clear-swap-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold text-[#A85C5C] hover:bg-[#F9EFEF] cursor-pointer">撤銷</button>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      listEl.querySelectorAll(".open-swap-btn").forEach(btn => {
+        btn.addEventListener("click", () => openSwapModal(Number(btn.dataset.offset)));
+      });
+      listEl.querySelectorAll(".clear-swap-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          delete roster.swaps[btn.dataset.iso];
+          saveJson(STORAGE_KEYS.roster, roster);
+          renderRosterView();
+          showToast("已撤銷該週調班紀錄");
+        });
+      });
+    }
+
+    function openSwapModal(sourceOffset) {
+      const roster = state.data.roster;
+      const schedule = buildDutySchedule(roster.dutyWeekOffset, 16);
+      const src = schedule.allMap.get(sourceOffset);
+      if (!src || src.isSkip) return showToast("停排週無法進行調班");
+
+      state.swapModal.sourceOffset = sourceOffset;
+      state.swapModal.mode = "swap";
+      state.swapModal.lastNotice = "";
+      document.getElementById("copySwapNoticeBtn").classList.add("hidden");
+      document.getElementById("swapNoteInput").value = "";
+
+      document.getElementById("swapSourceInfo").innerHTML = `
+        來源週次：<strong>${escapeHtml(src.isoMonday)}</strong>（${escapeHtml(src.rangeLabel)}）｜目前值日生：<strong>${escapeHtml(src.person)}</strong>
+      `;
+
+      const candidates = [...schedule.allMap.values()].filter(x => !x.isSkip && x.offset !== sourceOffset);
+      document.getElementById("swapTargetWeekSelect").innerHTML = candidates.map(c =>
+        `<option value="${c.isoMonday}">${escapeHtml(c.isoMonday)}（${escapeHtml(c.rangeLabel)}）— ${escapeHtml(c.person)}</option>`
+      ).join("");
+
+      const coverPeople = roster.dutyList.filter(p => p !== src.person);
+      document.getElementById("coverPersonSelect").innerHTML = coverPeople.map(p =>
+        `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`
+      ).join("");
+
+      setSwapMode("swap");
+      document.getElementById("swapModal").classList.remove("hidden");
+    }
+
+    function setSwapMode(mode) {
+      state.swapModal.mode = mode;
+      const isSwap = mode === "swap";
+      document.getElementById("modeSwapBtn").className = isSwap
+        ? "flex-1 py-2.5 rounded-xl text-xs font-bold border border-[#A69B7C] bg-[#A69B7C] text-white cursor-pointer"
+        : "flex-1 py-2.5 rounded-xl text-xs font-bold border border-[#DCD4C9] bg-white text-[#6B635B] cursor-pointer";
+      document.getElementById("modeCoverBtn").className = !isSwap
+        ? "flex-1 py-2.5 rounded-xl text-xs font-bold border border-[#A69B7C] bg-[#A69B7C] text-white cursor-pointer"
+        : "flex-1 py-2.5 rounded-xl text-xs font-bold border border-[#DCD4C9] bg-white text-[#6B635B] cursor-pointer";
+      document.getElementById("swapTargetGroup").classList.toggle("hidden", !isSwap);
+      document.getElementById("coverTargetGroup").classList.toggle("hidden", isSwap);
+    }
+
+    // =========================================================================
+    // 7. 資料維護（Excel/CSV 預覽匯入、JSON 備份還原、匯出更新版 HTML）
+    // =========================================================================
+    function handleExcelFileSelect(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = evt => {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const wb = XLSX.read(data, { type: "array" });
+          const firstSheet = wb.SheetNames[0];
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { defval: "" });
+          if (!rows.length) return showToast("檔案內沒有資料列");
+          state.pendingImportRows = rows;
+          document.getElementById("importPreviewSummary").textContent = `已解析「${file.name}」共 ${rows.length} 筆資料（工作表：${firstSheet}）`;
+          document.getElementById("importPreviewSample").textContent = JSON.stringify(rows[0]);
+          document.getElementById("importPreviewBox").classList.remove("hidden");
+        } catch (err) {
+          console.error(err);
+          showToast("解析 Excel / CSV 失敗，請檢查檔案格式");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function confirmImport() {
+      const rows = state.pendingImportRows;
+      if (!rows || !rows.length) return;
+      const tab = state.activeTab;
+
+      if (tab === "asset") {
+        state.data.asset = rows.map(r => ({
+          subject: r["會計科目"] || r.subject || "未分類",
+          name: r["品名"] || r["品名（含規格）"] || r.name || "",
+          vendor: r["廠商"] || r.vendor || ""
+        }));
+        saveJson(STORAGE_KEYS.asset, state.data.asset);
+        renderAssetView();
+      } else if (tab === "perdiem") {
+        state.data.perdiem = rows.map(r => ({
+          region: r["地區"] || r.region || "",
+          country: r["國家"] || r.country || "",
+          city: r["城市"] || r.city || "",
+          rate115: Number(r["115年"] ?? r.rate115 ?? 0),
+          rate116: Number(r["116年"] ?? r.rate116 ?? 0)
+        }));
+        saveJson(STORAGE_KEYS.perdiem, state.data.perdiem);
+        renderPerDiemView();
+      } else if (tab === "tax") {
+        state.data.tax = rows.map(r => ({
+          article: r["條號"] || r.article || "",
+          title: r["名稱"] || r.title || "",
+          content: r["內容"] || r.content || ""
+        }));
+        saveJson(STORAGE_KEYS.tax, state.data.tax);
+        renderTaxView();
+      } else if (tab === "budget") {
+        state.data.budget = rows.map(r => ({
+          code: String(r["科目代碼"] || r.code || ""),
+          category: r["類別"] || r.category || "費用支出",
+          name: r["名稱"] || r.name || "",
+          unit: r["權責單位"] || r.unit || "",
+          desc: r["定義"] || r.desc || ""
+        }));
+        saveJson(STORAGE_KEYS.budget, state.data.budget);
+        renderBudgetView();
+      } else if (tab === "closing") {
+        state.data.closing = rows.map(r => ({
+          month: r["月份"] || r.month || "",
+          date: r["關帳日"] || r.date || "",
+          note: r["備註"] || r.note || ""
+        }));
+        saveJson(STORAGE_KEYS.closing, state.data.closing);
+        renderClosingBannerAndView();
+      } else {
+        showToast("輪班／值日表請使用「編輯名單 / 連假停排週」或 JSON 還原");
+        return;
+      }
+
+      state.pendingImportRows = null;
+      document.getElementById("importPreviewBox").classList.add("hidden");
+      document.getElementById("excelFileInput").value = "";
+      showToast(`已覆蓋匯入 ${rows.length} 筆資料至「${TAB_META[tab].label}」`);
+    }
+
+    function exportUpdatedHtml() {
+      const now = new Date();
+      const stamp = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}/${String(now.getDate()).padStart(2, "0")}`;
+      let html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      const replaceBlock = (startMarker, endMarker, replacement) => {
+        const pattern = new RegExp(`${startMarker}[\\s\\S]*?${endMarker}`);
+        html = html.replace(pattern, `${startMarker}\n    ${replacement}\n    ${endMarker}`);
+      };
+      replaceBlock("\\/\\*__EMBEDDED_ASSET_START__\\*\\/", "\\/\\*__EMBEDDED_ASSET_END__\\*\\/", `const DEFAULT_ASSET_DATA = ${JSON.stringify(state.data.asset)};`);
+      replaceBlock("\\/\\*__EMBEDDED_PERDIEM_START__\\*\\/", "\\/\\*__EMBEDDED_PERDIEM_END__\\*\\/", `const DEFAULT_PERDIEM_DATA = ${JSON.stringify(state.data.perdiem)};`);
+      replaceBlock("\\/\\*__EMBEDDED_TAX_START__\\*\\/", "\\/\\*__EMBEDDED_TAX_END__\\*\\/", `const DEFAULT_TAX_DATA = ${JSON.stringify(state.data.tax)};`);
+      replaceBlock("\\/\\*__EMBEDDED_BUDGET_START__\\*\\/", "\\/\\*__EMBEDDED_BUDGET_END__\\*\\/", `const DEFAULT_BUDGET_DATA = ${JSON.stringify(state.data.budget)};`);
+      replaceBlock("\\/\\*__EMBEDDED_CLOSING_START__\\*\\/", "\\/\\*__EMBEDDED_CLOSING_END__\\*\\/", `const DEFAULT_CLOSING_DATA = ${JSON.stringify(state.data.closing)};`);
+      replaceBlock("\\/\\*__EMBEDDED_ROSTER_START__\\*\\/", "\\/\\*__EMBEDDED_ROSTER_END__\\*\\/", `const DEFAULT_ROSTER_DATA = ${JSON.stringify(state.data.roster)};`);
+      html = html.replace(
+        /<p id="lastUpdatedLabel" class="font-mono">.*?<\/p>/,
+        `<p id="lastUpdatedLabel" class="font-mono">資料最後更新：${stamp}</p>`
+      );
+      const currentBrandIcon = document.getElementById("headerIconBox")?.parentElement?.innerHTML;
+      if (currentBrandIcon && currentBrandIcon.includes("__BRAND_ICON_START__")) {
+        html = html.replace(
+          /<!--\/\*__BRAND_ICON_START__\*\/-->[\s\S]*?<!--\/\*__BRAND_ICON_END__\*\/-->/,
+          currentBrandIcon
+        );
+      }
+      const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      triggerDownload(blob, `會計室整合查詢引擎_${stamp.replace(/\//g, "")}.html`);
+      showToast("已下載打包最新資料的 HTML");
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    // =========================================================================
+    // 8. 事件綁定與啟動
+    // =========================================================================
+    function bindEvents() {
+      // 搜尋輸入
+      document.getElementById("assetSearchInput").addEventListener("input", renderAssetView);
+      document.getElementById("pdSearchInput").addEventListener("input", renderPerDiemView);
+      document.getElementById("taxSearchInput").addEventListener("input", renderTaxView);
+      document.getElementById("budgetSearchInput").addEventListener("input", renderBudgetView);
+
+      // 關帳 .ics
+      document.getElementById("downloadIcsBtn").addEventListener("click", downloadClosingIcs);
+
+      // 午餐訂購操作
+      document.getElementById("lunchStatusSelect").addEventListener("change", e => {
+        state.data.roster.lunchStatus = e.target.value;
+        saveJson(STORAGE_KEYS.roster, state.data.roster);
+        showToast(`午餐狀態已更新為：${e.target.value}`);
+      });
+      document.getElementById("lunchPrevBtn").addEventListener("click", () => {
+        const r = state.data.roster;
+        r.lunchIndex = (r.lunchIndex - 1 + r.lunchList.length) % r.lunchList.length;
+        saveJson(STORAGE_KEYS.roster, r);
+        renderRosterView();
+      });
+      document.getElementById("lunchNextBtn").addEventListener("click", () => {
+        const r = state.data.roster;
+        r.lunchIndex = (r.lunchIndex + 1) % r.lunchList.length;
+        saveJson(STORAGE_KEYS.roster, r);
+        renderRosterView();
+        showToast(`已切換至下一位：${r.lunchList[r.lunchIndex]}`);
+      });
+      document.getElementById("copyLunchMsgBtn").addEventListener("click", () => {
+        const r = state.data.roster;
+        const curr = r.lunchList[r.lunchIndex];
+        copyText(`【查帳午餐提醒】目前輪值訂購：${curr}（狀態：${r.lunchStatus}）`, "已複製午餐提醒");
+      });
+
+      // 值日生週次切換與早安複製
+      document.getElementById("dutyPrevWeekBtn").addEventListener("click", () => {
+        state.data.roster.dutyWeekOffset--;
+        renderRosterView();
+      });
+      document.getElementById("dutyThisWeekBtn").addEventListener("click", () => {
+        state.data.roster.dutyWeekOffset = 0;
+        renderRosterView();
+      });
+      document.getElementById("dutyNextWeekBtn").addEventListener("click", () => {
+        state.data.roster.dutyWeekOffset++;
+        renderRosterView();
+      });
+      document.getElementById("copyMorningMsgBtn").addEventListener("click", () => {
+        const schedule = buildDutySchedule(state.data.roster.dutyWeekOffset, 1);
+        const item = schedule.items[0];
+        const msg = item?.isSkip
+          ? `早安！本週（${item.rangeLabel}）為「${item.skipReason}」停排週，祝大家假期愉快！`
+          : `早安！本週（${item?.rangeLabel || ""}）值日生為 ${item?.person || ""}，辛苦囉！`;
+        copyText(msg, "已複製群組早安訊息");
+      });
+
+      // 編輯名單 / 連假停排週
+      document.getElementById("toggleRosterEditBtn").addEventListener("click", () => {
+        const panel = document.getElementById("rosterEditPanel");
+        const isHidden = panel.classList.contains("hidden");
+        if (isHidden) {
+          const r = state.data.roster;
+          document.getElementById("editLunchInput").value = r.lunchList.join("、");
+          document.getElementById("editDutyInput").value = r.dutyList.join("、");
+          document.getElementById("editSkipWeeksInput").value = Object.entries(r.skipWeeks).map(([k, v]) => `${k}=${v}`).join("\n");
+        }
+        panel.classList.toggle("hidden");
+      });
+      document.getElementById("saveRosterEditBtn").addEventListener("click", () => {
+        const parseNames = txt => txt.split(/[、,，\n\s]+/).map(s => s.trim()).filter(Boolean);
+        const lunchList = parseNames(document.getElementById("editLunchInput").value);
+        const dutyList = parseNames(document.getElementById("editDutyInput").value);
+        const skipWeeks = {};
+        document.getElementById("editSkipWeeksInput").value.split("\n").forEach(line => {
+          const idx = line.indexOf("=");
+          if (idx > 0) {
+            const k = line.slice(0, idx).trim();
+            const v = line.slice(idx + 1).trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(k) && v) skipWeeks[k] = v;
+          }
+        });
+        const r = state.data.roster;
+        if (lunchList.length) r.lunchList = lunchList;
+        if (dutyList.length) r.dutyList = dutyList;
+        r.lunchIndex = r.lunchIndex % r.lunchList.length;
+        r.skipWeeks = skipWeeks;
+        saveJson(STORAGE_KEYS.roster, r);
+        document.getElementById("rosterEditPanel").classList.add("hidden");
+        renderRosterView();
+        showToast("已儲存名單與連假停排設定");
+      });
+
+      // 調班 Modal
+      document.getElementById("closeSwapModalBtn").addEventListener("click", () => {
+        document.getElementById("swapModal").classList.add("hidden");
+      });
+      document.getElementById("modeSwapBtn").addEventListener("click", () => setSwapMode("swap"));
+      document.getElementById("modeCoverBtn").addEventListener("click", () => setSwapMode("cover"));
+      document.getElementById("confirmSwapBtn").addEventListener("click", () => {
+        const r = state.data.roster;
+        const schedule = buildDutySchedule(r.dutyWeekOffset, 16);
+        const src = schedule.allMap.get(state.swapModal.sourceOffset);
+        if (!src) return;
+        const note = document.getElementById("swapNoteInput").value.trim();
+
+        if (state.swapModal.mode === "swap") {
+          const targetIso = document.getElementById("swapTargetWeekSelect").value;
+          const tgt = [...schedule.allMap.values()].find(x => x.isoMonday === targetIso);
+          if (!tgt) return;
+          r.swaps[src.isoMonday] = { type: "swap", targetIsoMonday: targetIso, swapWith: tgt.person, note };
+          r.swaps[tgt.isoMonday] = { type: "swap", targetIsoMonday: src.isoMonday, swapWith: src.person, note };
+          state.swapModal.lastNotice = `【值日生調班】${src.isoMonday}（${src.person}）與 ${tgt.isoMonday}（${tgt.person}）互換${note ? "（" + note + "）" : ""}`;
+        } else {
+          const coverBy = document.getElementById("coverPersonSelect").value;
+          r.swaps[src.isoMonday] = { type: "cover", coverBy, note };
+          state.swapModal.lastNotice = `【值日生代班】${src.isoMonday} 原 ${src.person} 由 ${coverBy} 代班${note ? "（" + note + "）" : ""}`;
+        }
+        saveJson(STORAGE_KEYS.roster, r);
+        renderRosterView();
+        document.getElementById("copySwapNoticeBtn").classList.remove("hidden");
+        showToast("已更新調班／代班紀錄");
+      });
+      document.getElementById("copySwapNoticeBtn").addEventListener("click", () => {
+        if (state.swapModal.lastNotice) copyText(state.swapModal.lastNotice, "已複製調班通知");
+      });
+
+      // 資料維護面板
+      document.getElementById("toggleImportBtn").addEventListener("click", () => {
+        document.getElementById("importPanel").classList.toggle("hidden");
+      });
+      document.getElementById("excelFileInput").addEventListener("change", handleExcelFileSelect);
+      document.getElementById("cancelImportBtn").addEventListener("click", () => {
+        state.pendingImportRows = null;
+        document.getElementById("importPreviewBox").classList.add("hidden");
+        document.getElementById("excelFileInput").value = "";
+      });
+      document.getElementById("confirmImportBtn").addEventListener("click", confirmImport);
+      document.getElementById("exportHtmlBtn").addEventListener("click", exportUpdatedHtml);
+
+      document.getElementById("backupJsonBtn").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(state.data, null, 2)], { type: "application/json;charset=utf-8" });
+        triggerDownload(blob, "會計室六合一備份.json");
+        showToast("已下載 JSON 備份");
+      });
+      document.getElementById("restoreJsonInput").addEventListener("change", e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = evt => {
+          try {
+            const parsed = JSON.parse(evt.target.result);
+            if (parsed.asset) { state.data.asset = parsed.asset; saveJson(STORAGE_KEYS.asset, parsed.asset); }
+            if (parsed.perdiem) { state.data.perdiem = parsed.perdiem; saveJson(STORAGE_KEYS.perdiem, parsed.perdiem); }
+            if (parsed.tax) { state.data.tax = parsed.tax; saveJson(STORAGE_KEYS.tax, parsed.tax); }
+            if (parsed.budget) { state.data.budget = parsed.budget; saveJson(STORAGE_KEYS.budget, parsed.budget); }
+            if (parsed.closing) { state.data.closing = parsed.closing; saveJson(STORAGE_KEYS.closing, parsed.closing); }
+            if (parsed.roster) { state.data.roster = normalizeRoster(parsed.roster); saveJson(STORAGE_KEYS.roster, state.data.roster); }
+            renderAll();
+            showToast("已還原 JSON 備份");
+          } catch {
+            showToast("JSON 格式錯誤，無法還原");
+          }
+        };
+        reader.readAsText(file);
+      });
+      document.getElementById("clearStorageBtn").addEventListener("click", () => {
+        const tab = state.activeTab;
+        const defaults = {
+          asset: DEFAULT_ASSET_DATA,
+          perdiem: DEFAULT_PERDIEM_DATA,
+          tax: DEFAULT_TAX_DATA,
+          budget: DEFAULT_BUDGET_DATA,
+          closing: DEFAULT_CLOSING_DATA,
+          roster: normalizeRoster(DEFAULT_ROSTER_DATA)
+        };
+        state.data[tab] = clone(defaults[tab]);
+        localStorage.removeItem(STORAGE_KEYS[tab]);
+        renderAll();
+        showToast(`已重設「${TAB_META[tab].label}」為內建資料`);
+      });
+    }
+
+    function renderAll() {
+      renderClosingBannerAndView();
+      renderAssetView();
+      renderPerDiemView();
+      renderTaxView();
+      renderBudgetView();
+      renderRosterView();
+    }
+
+    // 啟動
+    initIconsAndTabs();
+    checkAdminUnlock();
+    bindEvents();
+    switchTab("roster");
+    renderAll();
+  </script>
+</body>
+</html>
