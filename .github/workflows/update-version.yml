@@ -1,0 +1,39 @@
+name: Update App Version
+
+on:
+  push:
+    branches:
+      - main # 如果您的預設分支是 master，請改成 master
+    paths:
+      - 'index.html' # 只有修改到 index.html 時才觸發
+
+permissions:
+  contents: write # 允許 Action 將更新後的版本號寫回儲存庫
+
+jobs:
+  update-version:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Update commit hash and date in index.html
+        run: |
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          TODAY=$(TZ=Asia/Taipei date +'%Y/%m/%d')
+          
+          # 將 APP_VERSION 裡面的 commit 與 updatedAt 替換為最新值
+          sed -i -E "s/commit: '[^']*'/commit: '${SHORT_SHA}'/g" index.html
+          sed -i -E "s/updatedAt: '[^']*'/updatedAt: '${TODAY}'/g" index.html
+
+      - name: Commit and push changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          
+          # 若檔案有變更才進行 commit，避免無窮迴圈
+          if ! git diff --quiet index.html; then
+            git add index.html
+            git commit -m "chore: auto-update version info [skip ci]"
+            git push
+          fi
